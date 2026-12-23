@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   isOrderPaid,
+  isWaiting,
   needsDeliveryChoice,
   type Order,
 } from "@/app/lib/site-data";
@@ -26,9 +27,9 @@ export function orderAlerts(orders: Order[]) {
   const paid = orders.filter(isOrderPaid);
   return {
     decide: paid.filter(needsDeliveryChoice).length,
-    waiting: paid.filter((o) => o.status === "to_send").length,
+    waiting: paid.filter(isWaiting).length,
     needTracking: paid.filter(
-      (o) => o.deliveryMethod === "ups" && o.status === "to_send" && !o.trackingNumber
+      (o) => o.deliveryMethod === "ups" && isWaiting(o) && !o.trackingNumber
     ).length,
     recent: paid
       .filter((o) => Date.now() - new Date(o.paidAt || o.createdAt).getTime() < 48 * 3600e3)

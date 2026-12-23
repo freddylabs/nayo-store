@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { MapPin, ShoppingCart, Store, Truck, Clock, Phone } from "lucide-react";
@@ -9,6 +9,12 @@ import Footer from "@/app/components/Footer";
 import ExploreShop from "@/app/components/ExploreShop";
 import MealExtrasPrompt from "@/app/components/MealExtrasPrompt";
 import { useCart } from "@/app/context/CartContext";
+import {
+  FOOD_AREA_MESSAGE,
+  FOOD_DELIVERY_STATE,
+  US_STATES,
+  deliveryProblem,
+} from "@/app/lib/delivery-area";
 import { mealNeedsExtrasPrompt } from "@/app/lib/meal";
 import {
   DELIVERY_FEE,
@@ -34,6 +40,19 @@ export default function CheckoutPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [askExtras, setAskExtras] = useState(false);
+  /** Lets the server recognise a repeated click as the same order. */
+  const attemptId = useRef("");
+  const hasFood = state.items.some((item) => item.category === "food");
+  const hasShippable = state.items.some((item) => item.category !== "food");
+
+  useEffect(() => {
+    // Coming back from Stripe with the Back button restores the page mid-click.
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setLoading(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   const deliveryFee = useMemo(
     () => getDeliveryFee(totalPrice, fulfillment),
@@ -52,6 +71,14 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (fulfillment === "delivery") {
+      const problem = deliveryProblem({ region, postalCode: postalCode.trim() }, hasFood);
+      if (problem) {
+        setError(problem);
+        return;
+      }
+    }
+
     if (state.items.some(mealNeedsExtrasPrompt)) {
       setAskExtras(true);
       return;
@@ -63,11 +90,13 @@ export default function CheckoutPage() {
   const startCheckout = async () => {
     setAskExtras(false);
     setLoading(true);
+    attemptId.current ||= crypto.randomUUID?.() ?? "";
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          attemptId: attemptId.current,
           items: state.items.map((item) => ({
             productId: item.productId,
             qty: item.qty,
@@ -83,9 +112,11 @@ export default function CheckoutPage() {
               : undefined,
         }),
       });
-      const data = (await res.json()) as { url?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
       if (!res.ok || !data.url) {
-        throw new Error(data.error || "Could not start checkout.");
+        throw new Error(
+          data.error || "We could not start checkout. You have not been charged. Please try again."
+        );
       }
       window.location.href = data.url;
     } catch (err) {
@@ -109,7 +140,7 @@ export default function CheckoutPage() {
                 Your cart is empty
               </h1>
               <p className="mt-4 text-white/75 max-w-md mx-auto">
-                Add items from Foods or Health, then come back to
+                Add items from Apparel, Foods or Health, then come back to
                 check out.
               </p>
             </div>
@@ -186,7 +217,10 @@ export default function CheckoutPage() {
                   <Truck size={20} className="text-nayo-gold mb-3" />
                   <p className="font-bold text-nayo-black">Delivery</p>
                   <p className="text-sm text-nayo-black/60 mt-1 leading-relaxed">
-                    We would be glad to bring your order to you. Delivery is $
+                    {hasFood
+                      ? "Food is delivered in Maryland only. "
+                      : "We ship across the US with UPS. "}
+                    Delivery is $
                     {DELIVERY_FEE.toFixed(2)}, and it is complimentary on
                     orders of ${FREE_DELIVERY_THRESHOLD} or more.
                   </p>
@@ -194,7 +228,9 @@ export default function CheckoutPage() {
               </div>
               <p className="mt-4 text-sm text-nayo-black/55 flex items-start gap-2 leading-relaxed">
                 <Clock size={14} className="mt-0.5 shrink-0 text-nayo-gold" />
-                Saturdays, 9:00 AM – 9:00 PM. Pickup and delivery only.
+                {hasFood || fulfillment === "pickup"
+                  ? "Pickup and food delivery: Saturdays, 9:00 AM – 9:00 PM."
+                  : "UPS orders are packed after payment. We email your tracking number."}
               </p>
             </section>
 
@@ -207,6 +243,7 @@ export default function CheckoutPage() {
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Full name"
+                maxLength={120}
                 className={fieldClass}
               />
               <input
@@ -237,6 +274,13 @@ export default function CheckoutPage() {
                   Please share a complete address so we can reach you without
                   delay. Kindly have someone available to receive the order.
                 </p>
+                {hasFood && region && region !== FOOD_DELIVERY_STATE && (
+                  <p className="text-sm text-red-600">
+                    {hasShippable
+                      ? FOOD_AREA_MESSAGE
+                      : "We deliver food in Maryland only. Please choose pickup instead."}
+                  </p>
+                )}
                 <input
                   required
                   value={line1}
@@ -252,18 +296,29 @@ export default function CheckoutPage() {
                     placeholder="City"
                     className={fieldClass}
                   />
-                  <input
+                  <select
                     required
                     value={region}
                     onChange={(e) => setRegion(e.target.value)}
-                    placeholder="State"
+                    aria-label="State"
+                    autoComplete="address-level1"
                     className={fieldClass}
-                  />
+                  >
+                    <option value="">State</option>
+                    {US_STATES.map(([code, name]) => (
+                      <option key={code} value={code}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     required
                     value={postalCode}
                     onChange={(e) => setPostalCode(e.target.value)}
                     placeholder="ZIP"
+                    inputMode="numeric"
+                    maxLength={10}
+                    autoComplete="postal-code"
                     className={fieldClass}
                   />
                 </div>

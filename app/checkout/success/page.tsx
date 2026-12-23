@@ -62,7 +62,7 @@ function OrderSummary({ order }: { order: Order }) {
       <p className="mt-5 text-sm text-nayo-black/60 leading-relaxed">
         {isPickup
           ? "We will call or text you as soon as your order is ready to collect."
-          : "We will reach out to confirm a delivery time. Kindly have someone available to receive it."}
+          : "We will be in touch about delivery. If your order ships with UPS, we will email your tracking number."}
       </p>
     </div>
   );

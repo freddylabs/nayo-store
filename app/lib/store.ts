@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import {
@@ -109,6 +110,25 @@ const catalogMigrations: { id: string; run: (list: Product[]) => Product[] }[] =
           : item
       ),
   },
+  {
+    id: "2026-12-jersey-options",
+    run: (list) => {
+      const jersey = fashionProducts.find((item) => item.id === "f-ghana-jersey");
+      if (!jersey) return list;
+      return list.map((item) =>
+        item.id === jersey.id
+          ? {
+              ...item,
+              options: jersey.options,
+              description: item.description.replace(
+                "We'll confirm your style and size after you order.",
+                "Choose your style and size below."
+              ),
+            }
+          : item
+      );
+    },
+  },
 ];
 
 async function writeCatalog(products: Product[]) {
@@ -166,6 +186,7 @@ type OrderRow = {
   total: string;
   status: OrderStatus;
   payment_status: NonNullable<Order["paymentStatus"]>;
+  refunded_amount: string;
   paid_at: Date | null;
   receipt_sent_at: Date | null;
   admin_notified_at: Date | null;
@@ -195,6 +216,7 @@ function fromRow(row: OrderRow): Order {
     status: row.status,
     paymentStatus: row.payment_status,
     paidAt: row.paid_at?.toISOString(),
+    refundedAmount: Number(row.refunded_amount) || undefined,
     receiptSentAt: row.receipt_sent_at?.toISOString(),
     adminNotifiedAt: row.admin_notified_at?.toISOString(),
     trackingNumber: row.tracking_number ?? undefined,
@@ -211,7 +233,23 @@ async function readOrderFile(): Promise<Order[]> {
   return Array.isArray(stored) ? stored : [];
 }
 
-async function changeOrderFile(
+let orderFileQueue: Promise<unknown> = Promise.resolve();
+
+/** Runs order file changes one at a time so they cannot overwrite each other. */
+function withOrderFile<T>(task: () => Promise<T>): Promise<T> {
+  const run = orderFileQueue.then(task);
+  orderFileQueue = run.catch(() => undefined);
+  return run;
+}
+
+function changeOrderFile(
+  id: string,
+  change: (order: Order) => Order | null
+): Promise<Order | null> {
+  return withOrderFile(() => applyToOrderFile(id, change));
+}
+
+async function applyToOrderFile(
   id: string,
   change: (order: Order) => Order | null
 ): Promise<Order | null> {
@@ -243,11 +281,12 @@ export async function getOrder(id: string): Promise<Order | null> {
 
 export async function addOrder(order: Order) {
   if (!hasDatabase()) {
-    const orders = await readOrderFile();
-    if (!orders.some((item) => item.id === order.id)) {
+    await withOrderFile(async () => {
+      const orders = await readOrderFile();
+      if (orders.some((item) => item.id === order.id)) return;
       orders.unshift(order);
       await writeJson(ordersFile, orders);
-    }
+    });
     return order;
   }
   const sql = await db();
@@ -368,19 +407,68 @@ export async function releaseShippingEmail(id: string) {
   await sql`UPDATE orders SET shipping_email_sent_at = NULL WHERE id = ${id}`;
 }
 
+/** Marks an order paid. A refund that was already recorded is kept. */
 export async function markOrderPaid(id: string): Promise<Order | null> {
   if (!hasDatabase()) {
     return changeOrderFile(id, (order) => ({
       ...order,
-      paymentStatus: "paid",
+      paymentStatus:
+        order.paymentStatus === "refunded" || order.paymentStatus === "partially_refunded"
+          ? order.paymentStatus
+          : "paid",
       paidAt: order.paidAt ?? new Date().toISOString(),
     }));
   }
   const sql = await db();
   const rows = await sql<OrderRow[]>`
     UPDATE orders SET
-      payment_status = 'paid',
+      payment_status = CASE
+        WHEN payment_status IN ('refunded', 'partially_refunded') THEN payment_status
+        ELSE 'paid'
+      END,
       paid_at = COALESCE(paid_at, now())
+    WHERE id = ${id}
+    RETURNING *
+  `;
+  return rows[0] ? fromRow(rows[0]) : null;
+}
+
+/** Closes a checkout that was never paid. Paid orders are left alone. */
+export async function markCheckoutClosed(id: string, status: "expired" | "failed") {
+  if (!hasDatabase()) {
+    await changeOrderFile(id, (order) =>
+      order.paymentStatus === "pending" ? { ...order, paymentStatus: status } : null
+    );
+    return;
+  }
+  const sql = await db();
+  await sql`
+    UPDATE orders SET payment_status = ${status}, updated_at = now()
+    WHERE id = ${id} AND payment_status = 'pending'
+  `;
+}
+
+/** Records the running refund total. Late, smaller totals are ignored. */
+export async function recordRefund(id: string, amount: number): Promise<Order | null> {
+  if (!hasDatabase()) {
+    return changeOrderFile(id, (order) => {
+      const refunded = Math.max(order.refundedAmount ?? 0, amount);
+      return {
+        ...order,
+        refundedAmount: refunded,
+        paymentStatus: refunded >= order.total ? "refunded" : "partially_refunded",
+      };
+    });
+  }
+  const sql = await db();
+  const rows = await sql<OrderRow[]>`
+    UPDATE orders SET
+      refunded_amount = GREATEST(refunded_amount, ${amount}::numeric),
+      payment_status = CASE
+        WHEN GREATEST(refunded_amount, ${amount}::numeric) >= total THEN 'refunded'
+        ELSE 'partially_refunded'
+      END,
+      updated_at = now()
     WHERE id = ${id}
     RETURNING *
   `;
@@ -452,7 +540,12 @@ export function productsByCategory(
   return products.filter((item) => item.category === category);
 }
 
-export function createOrderNumber() {
-  const stamp = Date.now().toString(36).toUpperCase();
-  return `NAYO-${stamp}`;
+const ORDER_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+/** The same seed always gives the same number, so a repeated checkout keeps its order number. */
+export function createOrderNumber(seed: string) {
+  const bytes = createHash("sha256").update(`nayo-order:${seed}`).digest();
+  let body = "";
+  for (let i = 0; i < 8; i++) body += ORDER_ALPHABET[bytes[i] % ORDER_ALPHABET.length];
+  return `NAYO-${body}`;
 }

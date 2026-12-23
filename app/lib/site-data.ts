@@ -13,7 +13,13 @@ export const orderStatuses: OrderStatus[] = [
 /** How a delivery order travels: our own driver, or shipped with UPS. */
 export type DeliveryMethod = "local" | "ups";
 
-export type PaymentStatus = "pending" | "paid";
+export type PaymentStatus =
+  | "pending"
+  | "paid"
+  | "failed"
+  | "expired"
+  | "partially_refunded"
+  | "refunded";
 
 export interface OrderItem {
   name: string;
@@ -47,6 +53,8 @@ export interface Order {
   /** Orders saved before payment tracking existed have no value and count as paid. */
   paymentStatus?: PaymentStatus;
   paidAt?: string;
+  /** Dollars given back so far through Stripe. */
+  refundedAmount?: number;
   receiptSentAt?: string;
   adminNotifiedAt?: string;
   deliveryMethod?: DeliveryMethod;
@@ -58,8 +66,22 @@ export interface Order {
   updatedAt?: string;
 }
 
+/** True once the customer has paid, including orders refunded afterwards. */
 export function isOrderPaid(order: Order): boolean {
-  return order.paymentStatus !== "pending";
+  return (
+    order.paymentStatus !== "pending" &&
+    order.paymentStatus !== "failed" &&
+    order.paymentStatus !== "expired"
+  );
+}
+
+export function isOrderRefunded(order: Order): boolean {
+  return order.paymentStatus === "refunded";
+}
+
+/** Paid, not fully refunded, and still waiting to be handed over. */
+export function isWaiting(order: Order): boolean {
+  return isOrderPaid(order) && !isOrderRefunded(order) && order.status === "to_send";
 }
 
 export function isOrderDone(order: Order): boolean {
@@ -69,10 +91,7 @@ export function isOrderDone(order: Order): boolean {
 /** A paid delivery order where the owner has not yet chosen driver or UPS. */
 export function needsDeliveryChoice(order: Order): boolean {
   return (
-    isOrderPaid(order) &&
-    order.fulfillment === "delivery" &&
-    !order.deliveryMethod &&
-    order.status === "to_send"
+    isWaiting(order) && order.fulfillment === "delivery" && !order.deliveryMethod
   );
 }
 
@@ -96,6 +115,7 @@ export function orderSteps(order: Order): OrderStatus[] {
 
 /** Wording customers see for each status. */
 export function customerStatusLabel(order: Order): string {
+  if (isOrderRefunded(order)) return "Refunded";
   switch (order.status) {
     case "to_send":
       return order.fulfillment === "pickup" ? "Being prepared" : "Preparing your order";

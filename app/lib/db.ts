@@ -60,7 +60,8 @@ async function createSchema(sql: Sql) {
       ADD COLUMN IF NOT EXISTS shipped_at             timestamptz,
       ADD COLUMN IF NOT EXISTS delivered_at           timestamptz,
       ADD COLUMN IF NOT EXISTS shipping_email_sent_at timestamptz,
-      ADD COLUMN IF NOT EXISTS admin_notified_at      timestamptz
+      ADD COLUMN IF NOT EXISTS admin_notified_at      timestamptz,
+      ADD COLUMN IF NOT EXISTS refunded_amount        numeric(10, 2) NOT NULL DEFAULT 0
   `;
   await sql`CREATE INDEX IF NOT EXISTS orders_created_at_idx ON orders (created_at DESC)`;
   await sql`CREATE INDEX IF NOT EXISTS orders_email_idx ON orders (lower(email))`;

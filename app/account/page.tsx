@@ -10,6 +10,7 @@ import {
   customerStatusLabel,
   isOrderDone,
   isOrderPaid,
+  isOrderRefunded,
   orderSteps,
   upsTrackingUrl,
   type Order,
@@ -93,7 +94,7 @@ function OrderCard({ order }: { order: Order }) {
       </div>
 
       <div className="mt-6">
-        <Timeline order={order} />
+        {isOrderRefunded(order) ? null : <Timeline order={order} />}
       </div>
 
       {ups && order.trackingNumber && (
@@ -143,6 +144,12 @@ function OrderCard({ order }: { order: Order }) {
         <span>Total</span>
         <span>{money(order.total)}</span>
       </div>
+      {order.refundedAmount ? (
+        <div className="mt-1 flex justify-between text-sm text-nayo-black/60">
+          <span>Refunded</span>
+          <span>{money(order.refundedAmount)}</span>
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -166,8 +173,8 @@ export default async function AccountPage() {
   }
 
   const orders = (await getOrdersByEmail(customer.email)).filter(isOrderPaid);
-  const active = orders.filter((order) => !isOrderDone(order));
-  const past = orders.filter(isOrderDone);
+  const active = orders.filter((order) => !isOrderDone(order) && !isOrderRefunded(order));
+  const past = orders.filter((order) => isOrderDone(order) || isOrderRefunded(order));
 
   return (
     <main className="relative bg-nayo-white min-h-screen">

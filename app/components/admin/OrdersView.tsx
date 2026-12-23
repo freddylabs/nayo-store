@@ -24,6 +24,8 @@ import {
 import type { Product } from "@/app/data/products";
 import {
   isOrderPaid,
+  isOrderRefunded,
+  isWaiting,
   looksLikeUpsNumber,
   needsDeliveryChoice,
   orderSteps,
@@ -53,12 +55,14 @@ export type OrderPatch = {
 };
 
 type Range = "today" | "7d" | "month" | "all";
-export type OrderFilter = "all" | "decide" | OrderStatus;
+export type OrderFilter = "all" | "decide" | "refunded" | OrderStatus;
 type Filter = OrderFilter;
 
 function inFilter(order: Order, filter: Filter): boolean {
   if (filter === "all") return true;
   if (filter === "decide") return needsDeliveryChoice(order);
+  if (filter === "refunded") return Boolean(order.refundedAmount);
+  if (filter === "to_send") return isWaiting(order);
   return order.status === filter;
 }
 
@@ -119,6 +123,7 @@ function exportCsv(orders: Order[]) {
     "Subtotal",
     "Delivery",
     "Total",
+    "Refunded",
     "Status",
     "Sent by",
     "Tracking",
@@ -137,6 +142,7 @@ function exportCsv(orders: Order[]) {
     order.subtotal.toFixed(2),
     order.deliveryFee.toFixed(2),
     order.total.toFixed(2),
+    (order.refundedAmount ?? 0).toFixed(2),
     statusMeta[order.status].label,
     order.fulfillment === "pickup"
       ? "Pickup"
@@ -163,6 +169,7 @@ export default function OrdersView({
   filter,
   onFilter,
   onUpdate,
+  onResendEmails,
 }: {
   orders: Order[];
   products: Product[];
@@ -170,6 +177,7 @@ export default function OrdersView({
   filter: Filter;
   onFilter: (filter: Filter) => void;
   onUpdate: (id: string, patch: OrderPatch) => Promise<boolean>;
+  onResendEmails: (id: string) => Promise<void>;
 }) {
   const [range, setRange] = useState<Range>("all");
   const setFilter = onFilter;
@@ -183,7 +191,7 @@ export default function OrdersView({
         .sort((a, b) => orderTime(b).localeCompare(orderTime(a))),
     [orders]
   );
-  const awaitingPayment = orders.length - paid.length;
+  const awaitingPayment = orders.filter((order) => order.paymentStatus === "pending").length;
 
   const scoped = useMemo(
     () => paid.filter((order) => inRange(order, range) && matches(order, query)),
@@ -199,9 +207,11 @@ export default function OrdersView({
       shipped: 0,
       delivered: 0,
       picked_up: 0,
+      refunded: 0,
     };
     for (const order of scoped) {
-      base[order.status] += 1;
+      if (order.refundedAmount) base.refunded += 1;
+      if (order.status !== "to_send" || isWaiting(order)) base[order.status] += 1;
       if (needsDeliveryChoice(order)) base.decide += 1;
     }
     return base;
@@ -219,12 +229,12 @@ export default function OrdersView({
 
   const stats = useMemo(() => {
     const inScope = paid.filter((order) => inRange(order, range));
-    const revenue = inScope.reduce((sum, order) => sum + order.total, 0);
+    const revenue = inScope.reduce((sum, order) => sum + order.total - (order.refundedAmount ?? 0), 0);
     return {
       total: inScope.length,
       revenue,
       average: inScope.length ? revenue / inScope.length : 0,
-      waiting: paid.filter((order) => order.status === "to_send").length,
+      waiting: paid.filter(isWaiting).length,
       fulfilled: inScope.filter((order) => order.status !== "to_send").length,
     };
   }, [paid, range]);
@@ -292,6 +302,7 @@ export default function OrdersView({
     { id: "shipped", label: statusMeta.shipped.label, tone: "text-[#6D28D9]" },
     { id: "delivered", label: statusMeta.delivered.label, tone: "text-nayo-green-light" },
     { id: "picked_up", label: statusMeta.picked_up.label, tone: "text-nayo-green-light" },
+    { id: "refunded", label: "Refunded", tone: "text-[#B91C1C]" },
   ];
 
   return (
@@ -514,8 +525,18 @@ export default function OrdersView({
         imageFor={imageFor}
         onClose={() => setOpenId(null)}
         onUpdate={onUpdate}
+        onResendEmails={onResendEmails}
       />
     </div>
+  );
+}
+
+function RefundBadge({ order }: { order: Order }) {
+  if (!order.refundedAmount) return null;
+  return (
+    <span className="inline-flex items-center rounded-md bg-[#FEE2E2] px-2 py-0.5 text-[11px] font-semibold text-[#B91C1C]">
+      {isOrderRefunded(order) ? "Refunded" : `Refunded ${money(order.refundedAmount)}`}
+    </span>
   );
 }
 
@@ -550,6 +571,7 @@ type CardAction =
   | { kind: "open"; label: string };
 
 function primaryAction(order: Order): CardAction | null {
+  if (isOrderRefunded(order)) return null;
   if (order.fulfillment === "pickup") {
     return order.status === "to_send"
       ? { kind: "status", label: "Mark picked up", next: "picked_up" }
@@ -653,13 +675,16 @@ function OrderCard({
         <p className="text-xs font-semibold text-nayo-black/60 tracking-wide">
           #{order.orderNumber.replace(/^NAYO-/, "")}
         </p>
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.pill}`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-          {meta.label}
-        </span>
+        {!isOrderRefunded(order) && (
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.pill}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+            {meta.label}
+          </span>
+        )}
       </div>
-      <div className="mt-2">
+      <div className="mt-2 flex flex-wrap gap-1.5">
         <FulfillmentBadge order={order} />
+        <RefundBadge order={order} />
       </div>
 
       <div className="mt-3 flex items-center gap-2.5">
@@ -752,7 +777,7 @@ function OrderCard({
           </button>
         ) : (
           <div className="w-full rounded-lg bg-nayo-green-light py-2.5 text-xs font-semibold text-white flex items-center justify-center gap-1.5">
-            {meta.done} <Check size={14} />
+            {isOrderRefunded(order) ? "Refunded" : meta.done} <Check size={14} />
           </div>
         )}
         <button
@@ -772,11 +797,13 @@ function OrderDrawer({
   imageFor,
   onClose,
   onUpdate,
+  onResendEmails,
 }: {
   order: Order | null;
   imageFor: (name: string, image?: string) => string | undefined;
   onClose: () => void;
   onUpdate: (id: string, patch: OrderPatch) => Promise<boolean>;
+  onResendEmails: (id: string) => Promise<void>;
 }) {
   if (!order) return <Drawer open={false} title="" onClose={onClose}>{null}</Drawer>;
 
@@ -791,6 +818,7 @@ function OrderDrawer({
       subtitle={
         <span className="flex flex-wrap items-center gap-2">
           <FulfillmentBadge order={order} />
+          <RefundBadge order={order} />
           <span>Paid {formatDateTime(order.paidAt || order.createdAt)}</span>
         </span>
       }
@@ -855,6 +883,15 @@ function OrderDrawer({
                   ? `Receipt emailed ${formatDateTime(order.receiptSentAt)}`
                   : "Receipt not emailed yet"}
               </p>
+              {!order.receiptSentAt && order.email && (
+                <button
+                  type="button"
+                  onClick={() => void onResendEmails(order.id)}
+                  className="mt-1 text-xs font-semibold text-nayo-green hover:text-nayo-gold"
+                >
+                  Send receipt now
+                </button>
+              )}
             </div>
           </div>
           <div className="grid gap-2 text-sm">
@@ -921,6 +958,12 @@ function OrderDrawer({
               <dt>Total</dt>
               <dd>{money(order.total)}</dd>
             </div>
+            {order.refundedAmount ? (
+              <div className="flex justify-between text-[#B91C1C]">
+                <dt>Refunded</dt>
+                <dd>−{money(order.refundedAmount)}</dd>
+              </div>
+            ) : null}
           </dl>
         </section>
 

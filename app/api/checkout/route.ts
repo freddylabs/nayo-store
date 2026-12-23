@@ -1,106 +1,113 @@
+import { createHash, randomUUID } from "crypto";
 import type Stripe from "stripe";
 import { NextResponse } from "next/server";
-import { getDeliveryFee, type FulfillmentMethod } from "@/app/lib/checkout";
+import { getDeliveryFee } from "@/app/lib/checkout";
+import { deliveryProblem, stateCode } from "@/app/lib/delivery-area";
 import { addOrder, createOrderNumber, getCatalog } from "@/app/lib/store";
 import { stripeClient } from "@/app/lib/fulfill";
 import { priceCart, type CartLineRequest } from "@/app/lib/pricing";
+import { siteOrigin } from "@/app/lib/site-url";
 
 const MAX_LINES = 40;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type CheckoutBody = {
-  items: CartLineRequest[];
-  fulfillment: FulfillmentMethod;
-  customerName: string;
-  email: string;
-  phone?: string;
-  address?: {
-    line1: string;
-    city: string;
-    region: string;
-    postalCode: string;
-  };
-};
+function fail(error: string, status = 400) {
+  return NextResponse.json({ error }, { status });
+}
+
+/** Trimmed single-line text, or "" when the value is missing, too long or not text. */
+function text(value: unknown, max: number): string {
+  if (typeof value !== "string") return "";
+  const clean = value.replace(/\s+/g, " ").trim();
+  return clean.length <= max ? clean : "";
+}
 
 export async function POST(request: Request) {
   const stripe = stripeClient();
   if (!stripe) {
-    return NextResponse.json(
-      {
-        error:
-          "Stripe is not configured. Add STRIPE_SECRET_KEY to .env.local to take payments.",
-      },
-      { status: 503 }
-    );
+    console.error("[checkout] STRIPE_SECRET_KEY is not set");
+    return fail("Online payment is not available right now. Please call us to order.", 503);
   }
 
-  let body: CheckoutBody;
+  let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as CheckoutBody;
+    body = (await request.json()) as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return fail("Invalid request.");
   }
+  if (!body || typeof body !== "object") return fail("Invalid request.");
 
-  if (!Array.isArray(body.items) || !body.items.length || !body.customerName || !body.email) {
-    return NextResponse.json(
-      { error: "Name, email, and cart items are required." },
-      { status: 400 }
-    );
-  }
-
-  if (body.fulfillment !== "delivery" && body.fulfillment !== "pickup") {
-    return NextResponse.json(
-      { error: "Choose delivery or pickup." },
-      { status: 400 }
-    );
-  }
-
-  if (body.fulfillment === "delivery") {
-    const a = body.address;
-    if (!a?.line1 || !a.city || !a.region || !a.postalCode) {
-      return NextResponse.json(
-        { error: "Delivery address is required." },
-        { status: 400 }
-      );
-    }
-  }
-
+  if (!Array.isArray(body.items) || !body.items.length) return fail("Your cart is empty.");
   if (body.items.length > MAX_LINES) {
-    return NextResponse.json(
-      { error: "Your cart has too many items. Please call us for large orders." },
-      { status: 400 }
-    );
+    return fail("Your cart has too many items. Please call us for large orders.");
+  }
+  const customerName = text(body.customerName, 120);
+  if (!customerName) return fail("Enter your full name, up to 120 characters.");
+  const email = text(body.email, 254);
+  if (!EMAIL.test(email)) return fail("Enter a valid email address.");
+  const phone = text(body.phone, 40);
+  if (!phone) return fail("Enter a phone number so we can reach you.");
+  const fulfillment = body.fulfillment;
+  if (fulfillment !== "delivery" && fulfillment !== "pickup") {
+    return fail("Choose delivery or pickup.");
   }
 
-  const priced = priceCart(body.items, await getCatalog());
-  if ("error" in priced) {
-    return NextResponse.json({ error: priced.error }, { status: 400 });
+  let catalog: Awaited<ReturnType<typeof getCatalog>>;
+  try {
+    catalog = await getCatalog();
+  } catch (error) {
+    console.error("[checkout] could not load the catalog", error);
+    return fail("We could not start checkout. You have not been charged. Please try again shortly.", 503);
   }
+
+  const priced = priceCart(body.items as CartLineRequest[], catalog);
+  if ("error" in priced) return fail(priced.error);
   const items = priced.items;
 
+  let address: { line1: string; city: string; region: string; postalCode: string } | undefined;
+  if (fulfillment === "delivery") {
+    const raw = (body.address ?? {}) as Record<string, unknown>;
+    const region = text(raw.region, 40);
+    address = {
+      line1: text(raw.line1, 160),
+      city: text(raw.city, 80),
+      region: stateCode(region) ?? region,
+      postalCode: text(raw.postalCode, 10),
+    };
+    if (!address.line1 || !address.city || !address.region || !address.postalCode) {
+      return fail("Enter your full delivery address.");
+    }
+    const problem = deliveryProblem(address, items.some((item) => item.category === "food"));
+    if (problem) return fail(problem);
+  }
+
   const cents = (value: number) => Math.round(value * 100) / 100;
-  const subtotal = cents(
-    items.reduce((sum, item) => sum + item.price * item.qty, 0)
-  );
-  const deliveryFee = getDeliveryFee(subtotal, body.fulfillment);
-  const origin =
-    request.headers.get("origin") ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    "http://127.0.0.1:3000";
+  const subtotal = cents(items.reduce((sum, item) => sum + item.price * item.qty, 0));
+  const deliveryFee = getDeliveryFee(subtotal, fulfillment);
+  const origin = siteOrigin(request);
 
-  const orderNumber = createOrderNumber();
+  // The same attempt with the same details reuses one Stripe session and one order.
+  const attemptId =
+    typeof body.attemptId === "string" && /^[\w-]{16,64}$/.test(body.attemptId)
+      ? body.attemptId
+      : randomUUID();
+  const attemptKey = createHash("sha256")
+    .update(
+      JSON.stringify([attemptId, origin, items, fulfillment, customerName, email, phone, address, deliveryFee])
+    )
+    .digest("hex");
+  const orderNumber = createOrderNumber(attemptKey);
 
-  const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] =
-    items.map((item) => ({
-      quantity: item.qty,
-      price_data: {
-        currency: "usd",
-        unit_amount: Math.round(item.price * 100),
-        product_data: {
-          name: item.note ? `${item.name}, ${item.note}` : item.name,
-        },
+  const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = items.map((item) => ({
+    quantity: item.qty,
+    price_data: {
+      currency: "usd",
+      unit_amount: Math.round(item.price * 100),
+      product_data: {
+        name: item.note ? `${item.name}, ${item.note}` : item.name,
       },
-    }));
-
+    },
+  }));
   if (deliveryFee > 0) {
     line_items.push({
       quantity: 1,
@@ -112,27 +119,32 @@ export async function POST(request: Request) {
     });
   }
 
-  const session = await stripe.checkout.sessions.create({
-    mode: "payment",
-    customer_email: body.email,
-    line_items,
-    success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/checkout`,
-    metadata: {
-      orderNumber,
-      fulfillment: body.fulfillment,
-      customerName: body.customerName,
-      phone: body.phone || "",
-      address: body.fulfillment === "delivery" ? JSON.stringify(body.address) : "",
-      productIds: items.map((i) => i.productId).join(",").slice(0, 500),
-    },
-  });
-
-  if (!session.url) {
-    return NextResponse.json(
-      { error: "Could not start Stripe checkout." },
-      { status: 500 }
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.create(
+      {
+        mode: "payment",
+        customer_email: email,
+        line_items,
+        success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/checkout`,
+        metadata: {
+          orderNumber,
+          fulfillment,
+          customerName,
+          phone,
+          address: address ? JSON.stringify(address) : "",
+          productIds: items.map((i) => i.productId).join(",").slice(0, 500),
+        },
+      },
+      { idempotencyKey: `nayo-checkout-${attemptKey}` }
     );
+  } catch (error) {
+    console.error("[checkout] Stripe refused the session", error);
+    return fail("We could not reach our payment provider. You have not been charged. Please try again.", 502);
+  }
+  if (!session.url) {
+    return fail("We could not start checkout. You have not been charged. Please try again.", 502);
   }
 
   try {
@@ -140,11 +152,11 @@ export async function POST(request: Request) {
       id: session.id,
       orderNumber,
       createdAt: new Date().toISOString(),
-      customerName: body.customerName,
-      email: body.email,
-      phone: body.phone || "",
-      fulfillment: body.fulfillment,
-      address: body.fulfillment === "delivery" ? body.address : undefined,
+      customerName,
+      email,
+      phone,
+      fulfillment,
+      address,
       items: items.map((item) => ({
         name: item.name,
         qty: item.qty,

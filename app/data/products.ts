@@ -13,6 +13,13 @@ export interface MealConfig {
   extras: MealExtra[];
 }
 
+/** Something the customer must pick before buying, such as a size. */
+export interface ProductOption {
+  id: string;
+  name: string;
+  choices: MealItem[];
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -26,6 +33,7 @@ export interface Product {
   rating?: number;
   reviews?: number;
   meal?: MealConfig;
+  options?: ProductOption[];
   /** Shown in this category's row on the landing page. */
   featured?: boolean;
 }
@@ -35,12 +43,32 @@ export const fashionProducts: Product[] = [
     id: "f-ghana-jersey",
     name: "Ghana Black Stars Jersey",
     description:
-      "2026 fan jersey in white home or sunny gold away, with the Black Star and GFA crest. We'll confirm your style and size after you order.",
+      "2026 fan jersey in white home or sunny gold away, with the Black Star and GFA crest. Choose your style and size below.",
     price: 49.99,
     image: "/apparel-ghana-jerseys.jpg",
     category: "fashion",
     badge: "Home & Away",
     featured: true,
+    options: [
+      {
+        id: "style",
+        name: "Style",
+        choices: [
+          { id: "home", name: "Home (white)" },
+          { id: "away", name: "Away (gold)" },
+        ],
+      },
+      {
+        id: "size",
+        name: "Size",
+        choices: [
+          { id: "s", name: "S" },
+          { id: "m", name: "M" },
+          { id: "l", name: "L" },
+          { id: "xl", name: "XL" },
+        ],
+      },
+    ],
   },
 ];
 

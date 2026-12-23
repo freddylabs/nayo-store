@@ -117,14 +117,24 @@ export default function ShopProductCard({ product }: { product: Product }) {
         <p className="text-sm font-bold text-nayo-black">
           ${product.price.toFixed(2)}
         </p>
-        <button
-          type="button"
-          onClick={handleAdd}
-          className="text-[11px] font-semibold tracking-wide text-nayo-green hover:text-nayo-gold uppercase inline-flex items-center gap-1"
-        >
-          <ShoppingCart size={12} />
-          {isFood ? "Customize" : "Add to cart"}
-        </button>
+        {product.options?.length ? (
+          <Link
+            href={`${categoryHref[product.category]}#product-${product.id}`}
+            className="text-[11px] font-semibold tracking-wide text-nayo-green hover:text-nayo-gold uppercase inline-flex items-center gap-1"
+          >
+            <ShoppingCart size={12} />
+            Choose options
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleAdd}
+            className="text-[11px] font-semibold tracking-wide text-nayo-green hover:text-nayo-gold uppercase inline-flex items-center gap-1"
+          >
+            <ShoppingCart size={12} />
+            {isFood ? "Customize" : "Add to cart"}
+          </button>
+        )}
       </div>
 
       {customize && product.meal && (

@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ShoppingCart, Plus } from "lucide-react";
 import { useCart } from "@/app/context/CartContext";
 import type { Product } from "@/app/data/products";
 import { productImageSize } from "@/app/lib/meal";
+import { choicesKey, choicesNote, type Choices } from "@/app/lib/options";
 
 interface ProductCardProps {
   product: Product;
@@ -22,7 +24,16 @@ export default function ProductCard({
 }: ProductCardProps) {
   const { dispatch } = useCart();
 
+  const [choices, setChoices] = useState<Choices>({});
+  const [missing, setMissing] = useState(false);
+  const options = product.options ?? [];
+
   const handleAdd = () => {
+    const note = choicesNote(product, choices);
+    if (note === null) {
+      setMissing(true);
+      return;
+    }
     dispatch({
       type: "ADD_ITEM",
       payload: {
@@ -31,6 +42,7 @@ export default function ProductCard({
         price: product.price,
         image: product.image,
         category: product.category,
+        ...(options.length ? { note, optionsKey: choicesKey(product, choices) } : {}),
       },
     });
   };
@@ -114,6 +126,42 @@ export default function ProductCard({
             {currency}{product.price.toFixed(2)}
           </span>
         </div>
+
+        {options.map((option) => (
+          <fieldset key={option.id}>
+            <legend className="text-[11px] font-semibold uppercase tracking-[0.16em] text-nayo-black/60 mb-2">
+              {option.name}
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {option.choices.map((choice) => {
+                const active = choices[option.id] === choice.id;
+                return (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setChoices({ ...choices, [option.id]: choice.id });
+                      setMissing(false);
+                    }}
+                    className={`min-w-10 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      active
+                        ? "border-nayo-green bg-nayo-green text-white"
+                        : "border-nayo-black/20 text-nayo-black/75 hover:border-nayo-gold"
+                    }`}
+                  >
+                    {choice.name}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+        {missing && (
+          <p role="alert" className="text-xs text-red-600">
+            Please choose a {options.map((option) => option.name.toLowerCase()).join(" and ")} first.
+          </p>
+        )}
 
         <button
           onClick={handleAdd}

@@ -272,6 +272,30 @@ function Label({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Shrinks big phone photos so they upload quickly and fit the size limit. */
+async function shrinkPhoto(file: File): Promise<File> {
+  const MAX_EDGE = 1800;
+  if (file.type === "image/gif") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size < 1_500_000 && /^image\/(jpeg|png|webp)$/.test(file.type)) {
+      return file;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.88));
+    return blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
+  } catch {
+    return file;
+  }
+}
+
 function ProductEditor({
   product,
   onSave,
@@ -284,17 +308,25 @@ function ProductEditor({
   const [draft, setDraft] = useState(product);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const extras = draft.meal?.extras ?? [];
   const included = draft.meal?.included ?? [];
 
   const upload = async (file: File) => {
     setUploading(true);
-    const form = new FormData();
-    form.set("file", file);
-    const res = await fetch("/api/admin/upload", { method: "POST", body: form });
-    const data = (await res.json()) as { url?: string };
-    if (data.url) setDraft((current) => ({ ...current, image: data.url! }));
-    setUploading(false);
+    setUploadError("");
+    try {
+      const form = new FormData();
+      form.set("file", await shrinkPhoto(file));
+      const res = await fetch("/api/admin/upload", { method: "POST", body: form });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !data.url) throw new Error(data.error || "Could not upload that photo.");
+      setDraft((current) => ({ ...current, image: data.url! }));
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : "Could not upload that photo.");
+    } finally {
+      setUploading(false);
+    }
   };
 
   const setExtras = (next: MealExtra[]) =>
@@ -356,6 +388,11 @@ function ProductEditor({
               }}
             />
           </span>
+          {uploadError && (
+            <span role="alert" className="mt-2 block text-xs text-red-600">
+              {uploadError}
+            </span>
+          )}
         </label>
 
         <label className="block">

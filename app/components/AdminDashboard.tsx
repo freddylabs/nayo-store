@@ -15,7 +15,7 @@ import {
 import type { Product } from "@/app/data/products";
 import {
   defaultCopy,
-  isOrderPaid,
+  isWaiting,
   type Order,
   type SiteCopy,
 } from "@/app/lib/site-data";
@@ -228,6 +228,19 @@ export default function AdminDashboard() {
     return true;
   };
 
+  const resendEmails = async (id: string) => {
+    const res = await fetch("/api/admin/orders/emails", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { order?: Order; error?: string };
+    const order = data.order;
+    if (order) setOrders((current) => current.map((item) => (item.id === id ? order : item)));
+    if (res.ok) notify("Receipt emailed to the customer.");
+    else notify(data.error || "Could not send the receipt.", "error");
+  };
+
   const signOut = async () => {
     await fetch("/api/admin/login", { method: "DELETE" });
     setAuthed(false);
@@ -249,7 +262,7 @@ export default function AdminDashboard() {
 
   if (!authed) return <SignIn onSignedIn={load} />;
 
-  const waiting = orders.filter((o) => isOrderPaid(o) && o.status === "to_send").length;
+  const waiting = orders.filter(isWaiting).length;
   const activeTab = tabs.find((t) => t.id === tab)!;
   const unread = unreadCount(notifications);
   const bellCount = orderAlerts(orders).waiting + unread;
@@ -411,6 +424,7 @@ export default function AdminDashboard() {
             filter={orderFilter}
             onFilter={setOrderFilter}
             onUpdate={updateOrder}
+            onResendEmails={resendEmails}
           />
         )}
         {tab === "items" && <ItemsView products={products} query={query} onSave={saveProducts} />}

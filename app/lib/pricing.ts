@@ -1,4 +1,5 @@
 import type { Product } from "@/app/data/products";
+import { choicesNote, parseChoices } from "@/app/lib/options";
 import { mealNote, mealUnitPrice } from "@/app/lib/meal";
 
 export const MAX_LINE_QTY = 50;
@@ -11,6 +12,7 @@ export type CartLineRequest = {
 
 export type PricedLine = {
   productId: string;
+  category: Product["category"];
   name: string;
   price: number;
   qty: number;
@@ -56,6 +58,16 @@ export function priceCart(
       return { error: `Quantities must be between 1 and ${MAX_LINE_QTY}.` };
     }
 
+    const picked = product.options?.length
+      ? choicesNote(product, parseChoices(line.optionsKey))
+      : "";
+    if (picked === null) {
+      const names = product.options!.map((option) => option.name.toLowerCase()).join(" and ");
+      return {
+        error: `Choose a ${names} for ${product.name}. Remove it from your cart, then add it again with your choices.`,
+      };
+    }
+
     const { dropped, extras } = parseOptions(product, line.optionsKey);
     const price = product.meal ? mealUnitPrice(product, extras) : product.price;
     if (!(price > 0)) {
@@ -64,11 +76,12 @@ export function priceCart(
 
     items.push({
       productId: product.id,
+      category: product.category,
       name: product.name,
       price: Math.round(price * 100) / 100,
       qty,
       image: product.image,
-      note: product.meal ? mealNote(product, dropped, extras) || undefined : undefined,
+      note: (product.meal ? mealNote(product, dropped, extras) : picked) || undefined,
     });
   }
 

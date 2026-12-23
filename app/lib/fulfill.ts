@@ -6,10 +6,13 @@ import {
   claimReceipt,
   createOrderNumber,
   getOrder,
+  markCheckoutClosed,
   markOrderPaid,
+  recordRefund,
   releaseAdminNotice,
   releaseReceipt,
 } from "@/app/lib/store";
+import { hasDatabase } from "@/app/lib/db";
 import { sendEmail } from "@/app/lib/email";
 import { renderAdminOrderEmail } from "@/app/lib/admin-order-email";
 import { getAdminEmail } from "@/app/lib/admin-auth";
@@ -19,7 +22,13 @@ import { ensureCustomer, pinLinkUrl, type Customer } from "@/app/lib/customers";
 export type CustomerSummary = { id: string; hasPin: boolean };
 
 export type CheckoutOutcome =
-  | { state: "paid"; order: Order; customer: CustomerSummary | null }
+  | {
+      state: "paid";
+      order: Order;
+      customer: CustomerSummary | null;
+      /** Something was not saved or emailed; the webhook asks Stripe to try again. */
+      incomplete: boolean;
+    }
   | { state: "processing"; order: Order; customer: CustomerSummary | null }
   | { state: "unpaid"; order: Order }
   | { state: "not_found" }
@@ -65,7 +74,7 @@ function orderFromSession(session: Stripe.Checkout.Session): Order {
 
   return {
     id: session.id,
-    orderNumber: meta.orderNumber || createOrderNumber(),
+    orderNumber: meta.orderNumber || createOrderNumber(session.id),
     createdAt: new Date(session.created * 1000).toISOString(),
     customerName: meta.customerName || session.customer_details?.name || "Customer",
     email: session.customer_details?.email || session.customer_email || "",
@@ -81,11 +90,12 @@ function orderFromSession(session: Stripe.Checkout.Session): Order {
   };
 }
 
-async function sendReceiptOnce(order: Order, customer: Customer | null) {
-  if (!order.email) return;
+/** Returns false when the email should be tried again later. */
+async function sendReceiptOnce(order: Order, customer: Customer | null): Promise<boolean> {
+  if (!order.email) return true;
   // If the store is unreachable, fall back on Resend's idempotency key to avoid duplicates.
   const claimed = (await attempt("claim receipt", () => claimReceipt(order.id))) ?? true;
-  if (!claimed) return;
+  if (!claimed) return true;
 
   const base = emailBaseUrl();
   const { subject, html, text } = renderReceiptEmail(order, {
@@ -109,12 +119,14 @@ async function sendReceiptOnce(order: Order, customer: Customer | null) {
     if (!result.skipped) console.error("[checkout] receipt email failed", result.error);
     await attempt("release receipt", () => releaseReceipt(order.id));
   }
+  return result.sent || result.skipped === true || !result.retry;
 }
 
-async function sendAdminNoticeOnce(order: Order) {
+/** Returns false when the email should be tried again later. */
+async function sendAdminNoticeOnce(order: Order): Promise<boolean> {
   const claimed =
     (await attempt("claim admin notice", () => claimAdminNotice(order.id))) ?? true;
-  if (!claimed) return;
+  if (!claimed) return true;
 
   const { subject, html, text } = renderAdminOrderEmail(order);
   const result = await sendEmail({
@@ -130,6 +142,16 @@ async function sendAdminNoticeOnce(order: Order) {
     if (!result.skipped) console.error("[checkout] admin order email failed", result.error);
     await attempt("release admin notice", () => releaseAdminNotice(order.id));
   }
+  return result.sent || result.skipped === true || !result.retry;
+}
+
+/** Loads the order for a session, rebuilding and saving it from Stripe if it is missing. */
+async function loadOrder(session: Stripe.Checkout.Session): Promise<Order> {
+  const existing = await attempt("load order", () => getOrder(session.id));
+  if (existing) return existing;
+  const rebuilt = orderFromSession(session);
+  await attempt("save order", () => addOrder(rebuilt));
+  return rebuilt;
 }
 
 /**
@@ -146,29 +168,75 @@ export async function finalizeCheckout(sessionId: string): Promise<CheckoutOutco
   );
   if (!session) return { state: "not_found" };
 
-  let order = await attempt("load order", () => getOrder(session.id));
-  if (!order) {
-    order = orderFromSession(session);
-    await attempt("save order", () => addOrder(order as Order));
-  }
+  const order = await loadOrder(session);
 
   if (session.payment_status === "unpaid") {
     if (session.status !== "complete") return { state: "unpaid", order };
     const pending = order.email
-      ? await attempt("ensure customer", () => ensureCustomer(order!.email))
+      ? await attempt("ensure customer", () => ensureCustomer(order.email))
       : null;
     return { state: "processing", order, customer: summarize(pending) };
   }
 
+  const saved = await attempt("mark paid", () => markOrderPaid(session.id));
+  if (!saved && !hasDatabase() && process.env.NODE_ENV === "production") {
+    console.error(
+      `[checkout] PAID ORDER NOT SAVED ${order.orderNumber}: DATABASE_URL is not set`
+    );
+  }
   const paid =
-    (await attempt("mark paid", () => markOrderPaid(session.id))) ??
+    saved ??
     ({ ...order, paymentStatus: "paid", paidAt: new Date().toISOString() } as Order);
 
   const customer = paid.email
     ? await attempt("ensure customer", () => ensureCustomer(paid.email))
     : null;
-  await Promise.all([sendReceiptOnce(paid, customer), sendAdminNoticeOnce(paid)]);
-  return { state: "paid", order: paid, customer: summarize(customer) };
+  const [receiptDone, noticeDone] = await Promise.all([
+    sendReceiptOnce(paid, customer),
+    sendAdminNoticeOnce(paid),
+  ]);
+  // Without a database there is nowhere to save, so asking Stripe again would not help.
+  const unsaved = !saved && hasDatabase();
+  return {
+    state: "paid",
+    order: paid,
+    customer: summarize(customer),
+    incomplete: unsaved || !receiptDone || !noticeDone,
+  };
+}
+
+/** Closes the saved order for a checkout that expired or whose payment failed. */
+export async function closeCheckout(sessionId: string, status: "expired" | "failed") {
+  await markCheckoutClosed(sessionId, status);
+}
+
+/** Records a refund made in Stripe. Charges that did not come from this shop are ignored. */
+export async function applyRefund(stripe: Stripe, charge: Stripe.Charge) {
+  const intent =
+    typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+  if (!intent) return;
+  const sessions = await stripe.checkout.sessions.list({
+    payment_intent: intent,
+    limit: 1,
+    expand: ["data.line_items"],
+  });
+  const session = sessions.data[0];
+  if (!session) return;
+  const order = await loadOrder(session);
+  const updated = await recordRefund(session.id, charge.amount_refunded / 100);
+  if (!updated && hasDatabase()) throw new Error(`Refund not saved for ${order.orderNumber}`);
+}
+
+/** Sends the receipt and admin summary for a paid order if they have not gone out. */
+export async function sendMissingEmails(order: Order): Promise<boolean> {
+  const customer = order.email
+    ? await attempt("ensure customer", () => ensureCustomer(order.email))
+    : null;
+  const [receiptDone, noticeDone] = await Promise.all([
+    sendReceiptOnce(order, customer),
+    sendAdminNoticeOnce(order),
+  ]);
+  return receiptDone && noticeDone;
 }
 
 function summarize(customer: Customer | null): CustomerSummary | null {
