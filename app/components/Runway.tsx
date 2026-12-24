@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { League_Gothic, Manrope } from "next/font/google";
-import { exploreLinks } from "@/app/lib/offer-sections";
+import { useCart } from "@/app/context/CartContext";
 import type { RunwayLook } from "@/app/lib/runway";
+import AddToCart from "./AddToCart";
 import ExploreHint from "./ExploreHint";
+import ExploreNav from "./ExploreNav";
 import ListSheet from "./ListSheet";
-import SoonCart from "./SoonCart";
 import styles from "./Runway.module.css";
 
 const wordFont = League_Gothic({
@@ -51,6 +52,9 @@ export default function Runway({
   const [listOpen, setListOpen] = useState(false);
   const [explored, setExplored] = useState(false);
   const [front, setFront] = useState(0);
+  const [choosing, setChoosing] = useState(false);
+  /** The cart or the sizes are open over the line. */
+  const busy = useCart().state.isOpen || choosing;
 
   // The line needs at least six places filled, so a short collection goes round again.
   const real = given.length;
@@ -235,22 +239,12 @@ export default function Runway({
 
   return (
     <>
-      <div inert={listOpen} className={`${styles.page} ${wordFont.variable} ${uiFont.variable}`}>
+      <div inert={listOpen || busy} className={`${styles.page} ${wordFont.variable} ${uiFont.variable}`}>
         <header className={styles.head}>
           <Link href="/" className={styles.logo} aria-label="Nayo home">
             <Image src="/Nayo_logo_nav.png" alt="" fill sizes="110px" loading="eager" className="object-contain" />
           </Link>
-          <nav className={styles.links} aria-label="What we offer">
-            {exploreLinks.map(({ key, label, href }) => (
-              <Link key={key} href={href} aria-current={key === "medical" ? "page" : undefined}>
-                {label}
-              </Link>
-            ))}
-            <button type="button" onClick={() => setListOpen(true)}>
-              See all
-            </button>
-            <SoonCart />
-          </nav>
+          <ExploreNav current="medical" className={styles.links} onSeeAll={() => setListOpen(true)} />
         </header>
 
         <main ref={mainRef} className={styles.main}>
@@ -294,9 +288,13 @@ export default function Runway({
             <p className={styles.name} aria-live="polite">
               <span key={now.id} className={styles.swap}>{now.name}</span>
             </p>
-            <p className={styles.pill}>
-              <span>Ordering opens soon</span>
-            </p>
+            {now.product ? (
+              <AddToCart key={now.id} product={now.product} className={styles.add} onChoosing={setChoosing} />
+            ) : (
+              <p className={styles.pill}>
+                <span>Ordering opens soon</span>
+              </p>
+            )}
             </div>
             <div className={styles.steps}>
               <button type="button" className={styles.arrow} aria-label="Previous look" onClick={() => stepRef.current(-1)}>
@@ -340,7 +338,10 @@ export default function Runway({
                     </span>
                   </div>
                   <h2>{piece.name}</h2>
-                  <p>${piece.price.toFixed(2)}</p>
+                  <div className={styles.cost}>
+                    <p>${piece.price.toFixed(2)}</p>
+                    <AddToCart short product={piece.product} className={styles.addSmall} onChoosing={setChoosing} />
+                  </div>
                 </article>
               ))
             )}

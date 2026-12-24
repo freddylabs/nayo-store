@@ -6,13 +6,14 @@ import { ShoppingCart, Menu, UserRound, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useCart } from "@/app/context/CartContext";
+import { shopLinks } from "@/app/lib/launch";
 import ExploreShop from "./ExploreShop";
 
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Apparel", href: "/fashion" },
-  { label: "Food", href: "/food" },
-  { label: "Health", href: "/health" },
+  { label: "Apparel", href: shopLinks.apparel },
+  { label: "Food", href: shopLinks.food },
+  { label: "Medical", href: shopLinks.health },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];

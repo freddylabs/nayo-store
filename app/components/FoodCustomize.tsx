@@ -55,16 +55,16 @@ export default function FoodCustomize({
   const total = mealUnitPrice(product, extras);
   const extraLabel =
     extras.length === 0
-      ? "Add extra"
-      : `Add extra · ${extras.length} selected`;
+      ? "Add sides and extras"
+      : `Sides and extras · ${extras.length} selected`;
 
   return (
     <div className="flex flex-col flex-1 text-left">
       <div>
-        <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-nayo-gold mb-2">
+        <p className="text-base font-semibold text-nayo-black mb-1">
           On the plate
         </p>
-        <p className="text-[11px] text-nayo-black/45 mb-2">
+        <p className="text-sm text-nayo-black/65 mb-2">
           Uncheck anything you want left off. The plate price stays the same.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -75,10 +75,11 @@ export default function FoodCustomize({
                 key={item.id}
                 type="button"
                 onClick={() => onToggleDropped(item.id)}
-                className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
+                aria-pressed={kept}
+                className={`px-4 py-2 rounded-full text-sm border transition-colors ${
                   kept
                     ? "border-nayo-green bg-nayo-green/10 text-nayo-green"
-                    : "border-nayo-black/15 text-nayo-black/35 line-through"
+                    : "border-nayo-black/20 text-nayo-black/55 line-through"
                 }`}
               >
                 {item.name}
@@ -87,7 +88,7 @@ export default function FoodCustomize({
           })}
         </div>
         {meal.complimentary.length > 0 && (
-          <p className="mt-3 text-[11px] text-nayo-black/45 leading-relaxed">
+          <p className="mt-3 text-sm text-nayo-black/65 leading-relaxed">
             Served free:{" "}
             {meal.complimentary.map((item) => item.name).join(", ")}.
           </p>
@@ -98,10 +99,10 @@ export default function FoodCustomize({
         <button
           type="button"
           onClick={() => setExtrasOpen((open) => !open)}
-          className="w-full flex items-center justify-between gap-3 rounded-xl border border-nayo-black/15 px-3.5 py-2.5 text-xs"
+          className="w-full flex items-center justify-between gap-3 rounded-xl border border-nayo-black/15 px-4 py-3 text-sm"
           aria-expanded={extrasOpen}
         >
-          <span className="font-semibold tracking-[0.14em] uppercase text-nayo-gold">
+          <span className="font-semibold text-nayo-black">
             {extraLabel}
           </span>
           <ChevronDown
@@ -120,7 +121,8 @@ export default function FoodCustomize({
                   key={item.id}
                   type="button"
                   onClick={() => onToggleExtra(item.id)}
-                  className={`w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs border transition-colors ${
+                  aria-pressed={selected}
+                  className={`w-full flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm border transition-colors ${
                     selected
                       ? "border-nayo-gold bg-nayo-gold/10 text-nayo-black"
                       : "border-transparent text-nayo-black/70 hover:bg-nayo-black/5"

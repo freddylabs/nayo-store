@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Menu } from "lucide-react";
 import type { SiteCopy } from "@/app/lib/site-data";
 import { posterFont } from "@/app/lib/poster-font";
-import SoonCart from "./SoonCart";
+import { pageLinks } from "@/app/lib/offer-sections";
+import CartButton from "./CartButton";
 import styles from "./ComingSoon.module.css";
 
 export default function ComingSoon({ copy }: { copy: SiteCopy }) {
@@ -14,7 +15,22 @@ export default function ComingSoon({ copy }: { copy: SiteCopy }) {
           <Image src="/Nayo_logo_nav.png" alt="Nayo" fill preload sizes="90px" className="object-contain" />
         </div>
 
-        <SoonCart className={styles.cart} />
+        <nav className={styles.nav} aria-label="Main">
+          <details className={styles.menu}>
+            <summary>
+              <Menu size={18} aria-hidden="true" /> Menu
+            </summary>
+            <div>
+              {pageLinks.map(({ label, href }) => (
+                <Link key={href} href={href}>{label}</Link>
+              ))}
+            </div>
+          </details>
+          {pageLinks.map(({ label, href }) => (
+            <Link key={href} href={href} className={styles.wide}>{label}</Link>
+          ))}
+          <CartButton />
+        </nav>
 
         <div className={styles.sheet} aria-hidden="true">
           <span className={`${styles.block} ${styles.blockA}`} />
@@ -34,7 +50,7 @@ export default function ComingSoon({ copy }: { copy: SiteCopy }) {
             </span>
           </h1>
           <p className={styles.note}>{copy.soonNote}</p>
-          <Link href="/explore" className={styles.button}>
+          <Link href="/explore/foods" className={styles.button}>
             {copy.soonButton}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>

@@ -19,22 +19,24 @@
   aspect-ratio: 527 / 585;
 }
 
-.cart {
+.nav {
   position: absolute;
-  z-index: 3;
-  top: 3cqh;
-  right: 3cqw;
-  min-height: 40px;
-  padding: 0 1.1rem;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 99px;
+  z-index: 5;
+  top: 1.2cqh;
+  right: 1.5cqw;
+  display: flex;
+  align-items: center;
   color: #ffffff;
   font-size: 0.95rem;
   font-weight: 500;
-  cursor: pointer;
+  border-radius: 99px;
+  background: rgba(13, 36, 25, 0.82);
 }
-.cart:hover { background: rgba(255, 255, 255, 0.16); }
-.cart:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+.nav :is(a, button, summary) { display: inline-flex; align-items: center; min-height: 40px; padding: 0 1rem; border-radius: 99px; cursor: pointer; }
+.nav button { gap: 0.45em; }
+.nav :is(a, button, summary):hover { background: rgba(255, 255, 255, 0.16); }
+.nav :is(a, button, summary):focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; }
+.menu { display: none; }
 
 .sheet {
   position: absolute;
@@ -157,6 +159,16 @@
 /* Phones and other tall screens: the poster keeps the flyer's shape. */
 @container (max-aspect-ratio: 1/1) {
   .logo { top: 1.5cqh; left: 50%; height: 10cqh; transform: translateX(-50%); }
+  /* The logo sits between Menu and Cart. */
+  .nav { inset: 2.6cqh 3cqw auto; justify-content: space-between; background: none; }
+  .nav button,
+  .menu summary { min-height: 42px; padding: 0 0.85rem; border: 1px solid rgba(255, 255, 255, 0.6); }
+  .wide.wide { display: none; }
+  .menu { display: block; position: relative; }
+  .menu summary { gap: 0.4em; list-style: none; }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu div { position: absolute; top: calc(100% + 8px); left: 0; display: grid; min-width: 11rem; padding: 6px; border-radius: 1rem; background: #0d2419; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
+  .menu a { min-height: 46px; }
   .sheet { inset: 14cqh 7cqw 9cqh; }
   .card,
   .block { border-radius: 1.5rem; }

@@ -15,6 +15,7 @@ import {
   US_STATES,
   deliveryProblem,
 } from "@/app/lib/delivery-area";
+import { COMING_SOON, NOT_OPEN_MESSAGE, shopLinks } from "@/app/lib/launch";
 import { mealNeedsExtrasPrompt } from "@/app/lib/meal";
 import {
   DELIVERY_FEE,
@@ -39,6 +40,7 @@ export default function CheckoutPage() {
   const [postalCode, setPostalCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [notOpen, setNotOpen] = useState(false);
   const [askExtras, setAskExtras] = useState(false);
   /** Lets the server recognise a repeated click as the same order. */
   const attemptId = useRef("");
@@ -112,7 +114,15 @@ export default function CheckoutPage() {
               : undefined,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { url?: string;
+        error?: string;
+        notOpen?: boolean;
+      };
+      if (data.notOpen) {
+        setNotOpen(true);
+        setLoading(false);
+        return;
+      }
       if (!res.ok || !data.url) {
         throw new Error(
           data.error || "We could not start checkout. You have not been charged. Please try again."
@@ -326,7 +336,7 @@ export default function CheckoutPage() {
             )}
           </div>
 
-          <aside className="lg:col-span-2">
+          <aside className="lg:col-span-2 min-w-0">
             <div className="rounded-2xl border border-nayo-gold/25 p-6 sticky top-32 bg-nayo-white">
               <h2 className="text-sm font-bold tracking-[0.2em] uppercase text-nayo-gold mb-5 flex items-center gap-2">
                 <ShoppingCart size={14} />
@@ -403,7 +413,13 @@ export default function CheckoutPage() {
                 className="btn-gold w-full mt-6 py-4 text-sm tracking-widest uppercase font-bold flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <ShoppingCart size={16} />
-                {loading ? "Taking you to payment…" : "Pay now"}
+                {COMING_SOON
+                  ? loading
+                    ? "Checking your details…"
+                    : "Place order"
+                  : loading
+                    ? "Taking you to payment…"
+                    : "Pay now"}
               </button>
               <button
                 type="button"
@@ -426,13 +442,50 @@ export default function CheckoutPage() {
         declineLabel="No thank you, continue to pay"
         onConfirm={() => {
           setAskExtras(false);
-          router.push("/food");
+          router.push(shopLinks.food);
         }}
         onDecline={() => {
           dispatch({ type: "DECLINE_MEAL_EXTRAS" });
           void startCheckout();
         }}
       />
+      {notOpen && (
+        <div data-overlay="" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-5">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="not-open-title"
+            aria-describedby="not-open-body"
+            onKeyDown={(event) => event.key === "Escape" && setNotOpen(false)}
+            className="w-full max-w-md rounded-3xl bg-[#fbf3e2] p-7 sm:p-9 text-center text-nayo-black"
+          >
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-full gold-gradient">
+              <Clock size={28} aria-hidden="true" />
+            </span>
+            <h2 id="not-open-title" className="text-display text-3xl font-bold mt-5">
+              We open soon
+            </h2>
+            <p id="not-open-body" className="mt-3 leading-relaxed text-nayo-black/75">
+              {NOT_OPEN_MESSAGE} Your items stay in your cart on this device for when we open.
+            </p>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => router.push(shopLinks.food)}
+              className="btn-gold w-full mt-7 py-3.5 text-sm font-bold"
+            >
+              Keep exploring
+            </button>
+            <button
+              type="button"
+              onClick={() => setNotOpen(false)}
+              className="btn-outline w-full mt-3 py-3 text-sm font-medium"
+            >
+              Back to checkout
+            </button>
+          </div>
+        </div>
+      )}
       <Footer />
     </main>
   );

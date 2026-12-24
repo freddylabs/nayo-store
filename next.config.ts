@@ -16,6 +16,21 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // Other sites only ever see "nayo.market", never the page or anything after it.
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      // This address carries a private sign-in link, so it is not shared at all.
+      { source: "/account/pin", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+    ];
+  },
   // Uncomment for Vercel Edge/standalone deployments:
   // output: "standalone",
 };

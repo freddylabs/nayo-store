@@ -25,21 +25,6 @@
 .group { margin-top: 3.5rem; }
 .groupTitle { font-size: 1.5rem; font-weight: 600; color: #1a412e; }
 
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-  padding: 2rem 1.25rem;
-  background: #1a412e;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.9rem;
-}
-
-.footer p { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
-.footer a:hover { color: #f5c24d; }
-
 @media (min-width: 900px) {
   .offer { padding: 7rem 3rem; }
-  .footer { padding: 2rem 3rem; }
 }

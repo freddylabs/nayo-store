@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default async function ExploreMedicalPage() {
   const [products, copy] = await Promise.all([getCatalog(), getCopy()]);
   const looks = getRunway(products);
-  if (looks.length === 0) redirect("/explore");
+  if (looks.length === 0) redirect("/explore/foods");
   return (
     <Runway looks={looks} intro={copy.healthIntro}>
       <OfferList products={products} copy={copy} />

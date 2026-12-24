@@ -167,7 +167,7 @@
 .name { font-size: max(20px, calc(38 * var(--u))); font-weight: 500; line-height: 1.13; letter-spacing: -0.02em; text-wrap: balance; }
 .nameLong { font-size: max(19px, calc(31 * var(--u))); }
 .spec { margin-top: calc(12 * var(--u)); font-size: max(12px, calc(15.3 * var(--u))); font-weight: 500; line-height: 1.45; }
-.pills { display: flex; flex-wrap: wrap; gap: calc(11 * var(--u)); margin-top: calc(14 * var(--u)); }
+.pills { display: flex; flex-wrap: wrap; align-items: center; gap: calc(11 * var(--u)); margin-top: calc(14 * var(--u)); }
 .pill {
   display: inline-flex;
   align-items: center;
@@ -179,6 +179,23 @@
   font-weight: 500;
   white-space: nowrap;
 }
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #d4af37, #f5c24d);
+  color: #10241a;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  min-height: max(40px, calc(46 * var(--u)));
+  padding: 0 max(16px, calc(24 * var(--u)));
+  font-size: max(13px, calc(16 * var(--u)));
+}
+.add:hover { filter: brightness(1.08); }
 
 .swap { display: block; animation: swap 0.35s ease-out; }
 @keyframes swap { from { opacity: 0; } }

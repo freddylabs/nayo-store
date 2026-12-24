@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Phone, Mail, Clock, Truck } from "lucide-react";
+import { shopLinks } from "@/app/lib/launch";
 
 const IconInstagram = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" width={15} height={15}>
@@ -27,9 +28,9 @@ const IconYoutube = () => (
 );
 
 const quickLinks = [
-  { label: "Apparel", href: "/fashion" },
-  { label: "Food", href: "/food" },
-  { label: "Health", href: "/health" },
+  { label: "Apparel", href: shopLinks.apparel },
+  { label: "Food", href: shopLinks.food },
+  { label: "Medical", href: shopLinks.health },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
   { label: "My orders", href: "/account" },

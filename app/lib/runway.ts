@@ -4,6 +4,7 @@ export interface RunwayPiece {
   id: string;
   name: string;
   price: number;
+  product: Product;
   src: string;
   /** Photos sit in a round white rim; cut-outs stand on their own. */
   round?: boolean;
@@ -13,6 +14,8 @@ export interface RunwayLook {
   id: string;
   name: string;
   src: string;
+  /** The shop item, if it is one. */
+  product?: Product;
   /** Shown in a round white rim, like the food. */
   round?: boolean;
   /** Width over height of the picture. */
@@ -121,6 +124,7 @@ export function getRunway(products: Product[]): RunwayLook[] {
       id: `${src}-${of.id}`,
       name: of.name,
       price: of.price,
+      product: of,
       src: file(picture.src, picture.round),
       round: picture.round,
     });
@@ -133,6 +137,6 @@ export function getRunway(products: Product[]): RunwayLook[] {
     // Every look needs exactly two cards for the column to stay in step.
     if (pieces.length === 0) return [];
     while (pieces.length < 2) pieces.push({ ...pieces[0], id: `${src}-again` });
-    return [{ id: src, name: item?.name ?? name ?? "", src: file(src, shape.round), ...shape, pieces }];
+    return [{ id: src, name: item?.name ?? name ?? "", src: file(src, shape.round), ...shape, product: item, pieces }];
   });
 }

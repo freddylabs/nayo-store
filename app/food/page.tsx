@@ -1,11 +1,14 @@
+import { redirect } from "next/navigation";
 import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/Footer";
 import FoodSection from "@/app/components/FoodSection";
+import { COMING_SOON, shopLinks } from "@/app/lib/launch";
 import { getCatalog, getCopy } from "@/app/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function FoodPage() {
+  if (COMING_SOON) redirect(shopLinks.food);
   const [products, copy] = await Promise.all([getCatalog(), getCopy()]);
   return (
     <main className="relative bg-nayo-white min-h-screen">

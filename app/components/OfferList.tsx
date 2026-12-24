@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { Product } from "@/app/data/products";
 import type { SiteCopy } from "@/app/lib/site-data";
 import { posterFont } from "@/app/lib/poster-font";
+import Footer from "./Footer";
 import OfferGrid from "./OfferGrid";
 import styles from "./OfferList.module.css";
 
@@ -30,17 +30,7 @@ export default function OfferList({ products, copy }: { products: Product[]; cop
           );
         })}
       </div>
-      <footer className={styles.footer}>
-        <p>
-          <a href="mailto:info@nayo.market">info@nayo.market</a>
-          <a href="tel:+12403083183">+1 (240) 308-3183</a>
-        </p>
-        <p>
-          <span>© {new Date().getFullYear()} Nayo Ltd.</span>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-        </p>
-      </footer>
+      <Footer />
     </div>
   );
 }

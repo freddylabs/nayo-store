@@ -23,7 +23,8 @@ export default function ListSheet({
     if (!open) return;
     ref.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeRef.current();
+      // The cart or a plate may be open on top; that closes first.
+      if (event.key === "Escape" && !document.querySelector("[data-overlay]")) closeRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

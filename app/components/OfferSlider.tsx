@@ -7,10 +7,12 @@ import { useRouter } from "next/navigation";
 import { League_Gothic, Manrope } from "next/font/google";
 import type { Product } from "@/app/data/products";
 import { decay, sampled } from "@/app/lib/motion-curves";
-import { exploreLinks, type OfferSection, type SlideKey } from "@/app/lib/offer-sections";
+import { type OfferSection, type SlideKey } from "@/app/lib/offer-sections";
+import { useCart } from "@/app/context/CartContext";
+import AddToCart from "./AddToCart";
 import ExploreHint from "./ExploreHint";
+import ExploreNav from "./ExploreNav";
 import ListSheet from "./ListSheet";
-import SoonCart from "./SoonCart";
 import styles from "./OfferSlider.module.css";
 
 const wordFont = League_Gothic({
@@ -87,6 +89,9 @@ export default function OfferSlider({
   const [shown, setShown] = useState(0);
   const [listOpen, setListOpen] = useState(false);
   const [explored, setExplored] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  /** The cart or the sides are open over the slides. */
+  const busy = useCart().state.isOpen || choosing;
 
   const { items } = section;
   const colours = COLOURS[section.key];
@@ -127,7 +132,7 @@ export default function OfferSlider({
 
     const schedule = (wait: number) => {
       window.clearTimeout(autoplay);
-      if (!ready || held || finished || reduced.matches || document.hidden) return;
+      if (stopped || !ready || held || finished || reduced.matches || document.hidden) return;
       autoplay = window.setTimeout(() => go(1), wait);
     };
 
@@ -437,6 +442,14 @@ export default function OfferSlider({
     };
   }, [count, nextHref, router]);
 
+  // Stay on this slide while the cart or the sides are open.
+  useEffect(() => {
+    if (!busy) return;
+    const restart = restartRef;
+    pauseRef.current();
+    return () => restart.current();
+  }, [busy]);
+
   function step(dir: 1 | -1) {
     setExplored(true);
     goRef.current(dir);
@@ -465,7 +478,7 @@ export default function OfferSlider({
     <main
       ref={heroRef}
       data-pre=""
-      inert={listOpen}
+      inert={listOpen || busy}
       className={`${styles.hero} ${wordFont.variable} ${uiFont.variable}`}
       style={{ "--c": first } as React.CSSProperties}
     >
@@ -480,17 +493,7 @@ export default function OfferSlider({
         <Image src="/Nayo_logo_nav.png" alt="" fill sizes="110px" loading="eager" className="object-contain" draggable={false} />
       </Link>
 
-      <nav className={styles.links} aria-label="What we offer">
-        {exploreLinks.map(({ key, label, href }) => (
-          <Link key={key} data-el="nav" href={href} aria-current={key === section.key ? "page" : undefined} draggable={false}>
-            {label}
-          </Link>
-        ))}
-        <button data-el="nav" type="button" onClick={() => listOpenRef.current()}>
-          See all
-        </button>
-        <SoonCart onOpen={() => pauseRef.current()} onClose={() => restartRef.current()} />
-      </nav>
+      <ExploreNav current={section.key} className={styles.links} onSeeAll={() => listOpenRef.current()} />
 
       <div className={styles.stage}>
         <div data-el="bloom" className={styles.bloom} />
@@ -553,7 +556,13 @@ export default function OfferSlider({
           </p>
           <div data-el="pills" className={styles.pills}>
             {shownItem.badge && <span className={styles.pill}>{shownItem.badge}</span>}
-            <span className={styles.pill}>Ordering opens soon</span>
+            <AddToCart
+              key={shownItem.id}
+              product={shownItem.shopItem ?? shownItem}
+              preset={shownItem.preset}
+              className={styles.add}
+              onChoosing={setChoosing}
+            />
           </div>
         </div>
 

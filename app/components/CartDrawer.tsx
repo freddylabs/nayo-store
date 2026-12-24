@@ -3,11 +3,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { X, Minus, Plus, Trash2, ShoppingCart } from "lucide-react";
 import { useCart } from "@/app/context/CartContext";
 import { mealNeedsExtrasPrompt } from "@/app/lib/meal";
-import { COMING_SOON } from "@/app/lib/launch";
+import { COMING_SOON, shopLinks } from "@/app/lib/launch";
 import ExploreShop from "./ExploreShop";
 import MealExtrasPrompt from "./MealExtrasPrompt";
 
@@ -15,6 +15,15 @@ export default function CartDrawer() {
   const { state, dispatch, totalItems, totalPrice } = useCart();
   const router = useRouter();
   const [askExtras, setAskExtras] = useState(false);
+
+  useEffect(() => {
+    if (!state.isOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") dispatch({ type: "CLOSE_CART" });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [state.isOpen, dispatch]);
 
   const goToCheckout = () => {
     dispatch({ type: "CLOSE_CART" });
@@ -31,9 +40,10 @@ export default function CartDrawer() {
   };
 
   return (
+    <>
     <AnimatePresence>
       {state.isOpen && (
-        <>
+        <Fragment key="cart">
           <motion.div
             key="backdrop"
             initial={{ opacity: 0 }}
@@ -46,11 +56,15 @@ export default function CartDrawer() {
 
           <motion.aside
             key="drawer"
+            data-overlay=""
+            role="dialog"
+            aria-modal="true"
+            aria-label="Your cart"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ duration: 0.45, ease: "easeOut" as any }}
-            className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md flex flex-col bg-nayo-white border-l border-nayo-gold/30"
+            className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-md flex flex-col bg-[#fbf3e2] border-l border-nayo-gold/30"
           >
             <div className="flex items-center justify-between px-7 py-6 border-b border-nayo-gold/20">
               <div className="flex items-center gap-3">
@@ -66,12 +80,19 @@ export default function CartDrawer() {
               </div>
               <button
                 onClick={() => dispatch({ type: "CLOSE_CART" })}
+                autoFocus
                 aria-label="Close cart"
-                className="w-9 h-9 rounded-full bg-nayo-white border border-nayo-gold/30 flex items-center justify-center text-nayo-black/50 hover:text-nayo-gold hover:border-nayo-gold/50 transition-all duration-300"
+                className="w-11 h-11 rounded-full bg-nayo-white border border-nayo-gold/30 flex items-center justify-center text-nayo-black/50 hover:text-nayo-gold hover:border-nayo-gold/50 transition-all duration-300"
               >
                 <X size={16} />
               </button>
             </div>
+
+            {COMING_SOON && (
+              <p className="px-7 py-3 text-sm leading-relaxed text-nayo-black/75 bg-nayo-gold/20">
+                <b className="text-nayo-black">We open soon.</b> Fill your cart now, and it will be here on this device when we do.
+              </p>
+            )}
 
             <div className="flex-1 overflow-y-auto px-7 py-6 space-y-5">
               <AnimatePresence initial={false}>
@@ -119,24 +140,21 @@ export default function CartDrawer() {
                       <div className="flex-1 min-w-0 space-y-2">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="text-sm font-semibold text-nayo-black leading-tight line-clamp-1">
+                            <p className="text-sm font-semibold text-nayo-black leading-tight">
                               {item.name}
                             </p>
                             {item.note && (
-                              <p className="text-[11px] text-nayo-black/50 mt-0.5 leading-snug line-clamp-2">
+                              <p className="text-xs text-nayo-black/65 mt-1 leading-snug">
                                 {item.note}
                               </p>
                             )}
-                            <p className="text-[10px] text-nayo-black/40 tracking-wider uppercase mt-0.5 font-mono">
-                              {item.lineId}
-                            </p>
                           </div>
                           <button
                             onClick={() =>
                               dispatch({ type: "REMOVE_ITEM", payload: item.lineId })
                             }
                             aria-label={`Remove ${item.name}`}
-                            className="text-nayo-black/30 hover:text-red-400 transition-colors duration-200 flex-shrink-0"
+                            className="p-2 -m-2 text-nayo-black/50 hover:text-red-600 transition-colors duration-200 flex-shrink-0"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -149,7 +167,7 @@ export default function CartDrawer() {
                                 dispatch({ type: "DECREMENT", payload: item.lineId })
                               }
                               aria-label="Decrease quantity"
-                              className="w-7 h-7 rounded-full border border-nayo-gold/35 flex items-center justify-center text-nayo-black/60 hover:border-nayo-gold hover:text-nayo-gold transition-all duration-200"
+                              className="w-9 h-9 rounded-full border border-nayo-gold/35 flex items-center justify-center text-nayo-black/60 hover:border-nayo-gold hover:text-nayo-gold transition-all duration-200"
                             >
                               <Minus size={11} />
                             </button>
@@ -161,12 +179,12 @@ export default function CartDrawer() {
                                 dispatch({ type: "INCREMENT", payload: item.lineId })
                               }
                               aria-label="Increase quantity"
-                              className="w-7 h-7 rounded-full border border-nayo-gold/35 flex items-center justify-center text-nayo-black/60 hover:border-nayo-gold hover:text-nayo-gold transition-all duration-200"
+                              className="w-9 h-9 rounded-full border border-nayo-gold/35 flex items-center justify-center text-nayo-black/60 hover:border-nayo-gold hover:text-nayo-gold transition-all duration-200"
                             >
                               <Plus size={11} />
                             </button>
                           </div>
-                          <span className="text-sm font-bold text-display gold-text">
+                          <span className="text-base font-bold text-nayo-black tabular-nums">
                             ${(item.price * item.qty).toFixed(2)}
                           </span>
                         </div>
@@ -180,21 +198,20 @@ export default function CartDrawer() {
             {state.items.length > 0 && (
               <div className="px-7 py-6 border-t border-nayo-gold/20 space-y-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-nayo-black/50 tracking-wider uppercase">
+                  <span className="text-base font-semibold text-nayo-black">
                     Total
                   </span>
-                  <span className="text-2xl font-bold text-display gold-text">
+                  <span className="text-2xl font-bold text-nayo-black tabular-nums">
                     ${totalPrice.toFixed(2)}
                   </span>
                 </div>
 
                 <button
                   onClick={handleCheckout}
-                  disabled={COMING_SOON}
-                  className="btn-gold disabled:cursor-not-allowed disabled:opacity-60 w-full py-4 text-sm tracking-widest uppercase font-bold flex items-center justify-center gap-2"
+                  className="btn-gold w-full py-4 text-sm tracking-widest uppercase font-bold flex items-center justify-center gap-2"
                 >
                   <ShoppingCart size={16} />
-                  {COMING_SOON ? "We open soon" : "Proceed to Checkout"}
+                  Proceed to Checkout
                 </button>
 
                 <button
@@ -206,8 +223,9 @@ export default function CartDrawer() {
               </div>
             )}
           </motion.aside>
-        </>
+        </Fragment>
       )}
+    </AnimatePresence>
       <MealExtrasPrompt
         open={askExtras}
         title="Would you like anything extra with your meals?"
@@ -217,13 +235,13 @@ export default function CartDrawer() {
         onConfirm={() => {
           setAskExtras(false);
           dispatch({ type: "CLOSE_CART" });
-          router.push("/food");
+          router.push(shopLinks.food);
         }}
         onDecline={() => {
           dispatch({ type: "DECLINE_MEAL_EXTRAS" });
           goToCheckout();
         }}
       />
-    </AnimatePresence>
+    </>
   );
 }

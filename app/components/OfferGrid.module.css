@@ -17,12 +17,29 @@
 .kind { margin-top: 0.85rem; font-size: 0.8rem; color: #2d7a4f; }
 .name { margin-top: 0.15rem; font-size: 1rem; font-weight: 600; line-height: 1.35; }
 
-.price {
-  display: inline-block;
-  margin-top: 0.55rem;
-  padding: 0.2rem 0.6rem;
-  border-radius: 0.5rem;
+.grid li { display: flex; flex-direction: column; }
+.about { margin-top: 0.3rem; font-size: 0.85rem; line-height: 1.45; color: rgba(10, 10, 10, 0.66); }
+.buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; padding-top: 0.75rem; }
+.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  border-radius: 99px;
   background: linear-gradient(135deg, #d4af37, #f5c24d);
+  color: #10241a;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  min-height: 42px;
+  padding: 0 1.05rem;
+  font-size: 0.85rem;
+}
+.add:hover { filter: brightness(1.06); }
+.add:focus-visible { outline: 3px solid #1a412e; outline-offset: 2px; }
+
+.price {
+  font-size: 1.1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

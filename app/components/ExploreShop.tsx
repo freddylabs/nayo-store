@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { shopLinks } from "@/app/lib/launch";
 
 export const shops = [
-  { label: "Foods", href: "/food" },
-  { label: "Health", href: "/health" },
+  { label: "Foods", href: shopLinks.food },
+  { label: "Apparel", href: shopLinks.apparel },
+  { label: "Medical", href: shopLinks.health },
 ] as const;
 
 export default function ExploreShop({
