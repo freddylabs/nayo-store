@@ -174,6 +174,13 @@ export interface SiteCopy {
   healthCollectionBody: string;
   healthCloseTitle: string;
   healthCloseBody: string;
+  soonLine1: string;
+  soonLine2: string;
+  soonLine3: string;
+  soonNote: string;
+  soonButton: string;
+  soonOfferTitle: string;
+  soonOfferBody: string;
   heroFoodLabel: string;
   heroFoodBrand: string;
   heroFoodCta: string;
@@ -268,6 +275,13 @@ export const defaultCopy: SiteCopy = {
   healthCloseTitle: "Show up looking like you belong.",
   healthCloseBody:
     "Every shift is a promise. Dress for the work, the team, and the people who trust you with their care.",
+  soonLine1: "Something",
+  soonLine2: "Big",
+  soonLine3: "is coming",
+  soonNote: "Anticipate!",
+  soonButton: "Explore what we offer",
+  soonOfferTitle: "What we offer",
+  soonOfferBody: "A first look at our food, clothing and medical wear. Ordering opens soon.",
   heroFoodLabel: "Food",
   heroFoodBrand: "Nayo Foods",
   heroFoodCta: "Explore Foods",

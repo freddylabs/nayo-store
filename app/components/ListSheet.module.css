@@ -1,0 +1,38 @@
+/* Waits below the screen until it is opened. */
+.list {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #ffffff;
+  color: #0a0a0a;
+  outline: none;
+  transform: translateY(100%);
+  visibility: hidden;
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.8s;
+}
+
+.open { transform: none; visibility: visible; transition-delay: 0s; }
+
+.back {
+  position: sticky;
+  z-index: 2;
+  top: 1rem;
+  float: right;
+  margin: 1rem 1.25rem 0;
+  padding: 0.75rem 1.3rem;
+  border-radius: 999px;
+  background: #1a412e;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back:hover { background: #0d2419; }
+.back:focus-visible { outline: 3px solid #d4af37; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .list { transition: none; }
+}

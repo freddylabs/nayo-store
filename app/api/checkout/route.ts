@@ -5,6 +5,7 @@ import { getDeliveryFee } from "@/app/lib/checkout";
 import { deliveryProblem, stateCode } from "@/app/lib/delivery-area";
 import { addOrder, createOrderNumber, getCatalog } from "@/app/lib/store";
 import { stripeClient } from "@/app/lib/fulfill";
+import { COMING_SOON } from "@/app/lib/launch";
 import { priceCart, type CartLineRequest } from "@/app/lib/pricing";
 import { siteOrigin } from "@/app/lib/site-url";
 
@@ -27,6 +28,11 @@ export async function POST(request: Request) {
   if (!stripe) {
     console.error("[checkout] STRIPE_SECRET_KEY is not set");
     return fail("Online payment is not available right now. Please call us to order.", 503);
+  }
+
+  // No real payments before launch. Test keys still work, so checkout can be tried out.
+  if (COMING_SOON && !/^[sr]k_test_/.test(process.env.STRIPE_SECRET_KEY ?? "")) {
+    return fail("We open soon, so we are not taking orders yet. You have not been charged.", 503);
   }
 
   let body: Record<string, unknown>;

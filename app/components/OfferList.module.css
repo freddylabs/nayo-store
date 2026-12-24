@@ -1,0 +1,45 @@
+.offer {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 5rem 1.25rem;
+}
+
+.title {
+  font-family: var(--font-poster), Georgia, serif;
+  font-style: italic;
+  font-stretch: 75%;
+  font-weight: 600;
+  font-size: clamp(2.75rem, 7vw, 5rem);
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: #1a412e;
+}
+
+.body {
+  margin-top: 1rem;
+  max-width: 34rem;
+  line-height: 1.6;
+  color: rgba(10, 10, 10, 0.68);
+}
+
+.group { margin-top: 3.5rem; }
+.groupTitle { font-size: 1.5rem; font-weight: 600; color: #1a412e; }
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 2rem 1.25rem;
+  background: #1a412e;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.9rem;
+}
+
+.footer p { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.footer a:hover { color: #f5c24d; }
+
+@media (min-width: 900px) {
+  .offer { padding: 7rem 3rem; }
+  .footer { padding: 2rem 3rem; }
+}

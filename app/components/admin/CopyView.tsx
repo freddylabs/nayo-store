@@ -7,6 +7,18 @@ import { cardClass, fieldClass } from "./ui";
 
 const copyGroups: { title: string; keys: (keyof SiteCopy)[] }[] = [
   {
+    title: "Coming soon page",
+    keys: [
+      "soonLine1",
+      "soonLine2",
+      "soonLine3",
+      "soonNote",
+      "soonButton",
+      "soonOfferTitle",
+      "soonOfferBody",
+    ],
+  },
+  {
     title: "Landing page",
     keys: [
       "landingHeadline",
@@ -158,6 +170,13 @@ const labels: Record<keyof SiteCopy, string> = {
   healthCollectionBody: "Collection writing",
   healthCloseTitle: "Bottom title",
   healthCloseBody: "Bottom writing",
+  soonLine1: "First line",
+  soonLine2: "Big word",
+  soonLine3: "Last line",
+  soonNote: "Small note",
+  soonButton: "Button",
+  soonOfferTitle: "Items title",
+  soonOfferBody: "Items writing",
   heroFoodLabel: "Food card tag",
   heroFoodBrand: "Food card title",
   heroFoodCta: "Food card button",

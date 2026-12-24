@@ -7,6 +7,7 @@ import { useState } from "react";
 import { X, Minus, Plus, Trash2, ShoppingCart } from "lucide-react";
 import { useCart } from "@/app/context/CartContext";
 import { mealNeedsExtrasPrompt } from "@/app/lib/meal";
+import { COMING_SOON } from "@/app/lib/launch";
 import ExploreShop from "./ExploreShop";
 import MealExtrasPrompt from "./MealExtrasPrompt";
 
@@ -189,10 +190,11 @@ export default function CartDrawer() {
 
                 <button
                   onClick={handleCheckout}
-                  className="btn-gold w-full py-4 text-sm tracking-widest uppercase font-bold flex items-center justify-center gap-2"
+                  disabled={COMING_SOON}
+                  className="btn-gold disabled:cursor-not-allowed disabled:opacity-60 w-full py-4 text-sm tracking-widest uppercase font-bold flex items-center justify-center gap-2"
                 >
                   <ShoppingCart size={16} />
-                  Proceed to Checkout
+                  {COMING_SOON ? "We open soon" : "Proceed to Checkout"}
                 </button>
 
                 <button
