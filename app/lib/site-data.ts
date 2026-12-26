@@ -281,7 +281,7 @@ export const defaultCopy: SiteCopy = {
   soonNote: "Anticipate!",
   soonButton: "Explore what we offer",
   soonOfferTitle: "What we offer",
-  soonOfferBody: "A first look at our food, clothing and medical wear. Ordering opens soon.",
+  soonOfferBody: "Ordering opens soon.",
   heroFoodLabel: "Food",
   heroFoodBrand: "Nayo Foods",
   heroFoodCta: "Explore Foods",
