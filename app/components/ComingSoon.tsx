@@ -59,12 +59,6 @@ export default function ComingSoon({ copy }: { copy: SiteCopy }) {
         <div className={styles.jerseys}>
           <Image src="/cutouts/jerseys.webp" alt="Ghana Black Stars jerseys" fill loading="eager" decoding="sync" sizes="(max-width: 700px) 60vw, 36vw" className="object-contain object-top" />
         </div>
-        <div className={styles.dresses}>
-          <Image src="/cutouts/nurse-dresses.webp" alt="Nayo nurse scrub dresses" fill loading="eager" decoding="sync" sizes="(max-width: 700px) 60vw, 36vw" className="object-contain object-top" />
-        </div>
-        <div className={styles.stethoscope}>
-          <Image src="/cutouts/stethoscope.webp" alt="Nayo stethoscope" fill loading="eager" decoding="sync" sizes="(max-width: 700px) 45vw, 25vw" className="object-contain" />
-        </div>
         <div className={styles.plate}>
           <Image src="/food-ampesi-plantain.jpg" alt="Plantain ampesi with fish and eggs" fill loading="eager" decoding="sync" quality={90} sizes="(max-width: 700px) 45vw, 25vw" className="object-cover" style={{ objectPosition: "50% 78%" }} />
         </div>
