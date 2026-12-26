@@ -100,8 +100,8 @@ export default function TermsPage() {
       <LegalSection title="Contact">
         <p>
           Nayo Ltd. Phone{" "}
-          <a href="tel:+12403083183" className="text-nayo-green font-semibold">
-            +1 (240) 308-3183
+          <a href="tel:+12406006103" className="text-nayo-green font-semibold">
+            +1 (240) 600-6103
           </a>
           . Email{" "}
           <a

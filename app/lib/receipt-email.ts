@@ -10,8 +10,8 @@ export const CREAM = "#F4F1EA";
 export const PANEL = "#FAF7F0";
 const RULE = "#E8E1D0";
 
-export const PHONE_DISPLAY = "+1 (240) 308-3183";
-export const PHONE_LINK = "tel:+12403083183";
+export const PHONE_DISPLAY = "+1 (240) 600-6103";
+export const PHONE_LINK = "tel:+12406006103";
 export const CONTACT_EMAIL = "info@nayo.market";
 const HOURS = "Saturdays, 9:00 AM – 9:00 PM";
 

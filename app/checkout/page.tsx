@@ -181,8 +181,8 @@ export default function CheckoutPage() {
             </h1>
             <p className="mt-4 text-white/80 max-w-xl text-sm sm:text-base leading-relaxed">
               We fulfill orders on Saturdays, 9:00 AM – 9:00 PM. Questions? Call{" "}
-              <a href="tel:+12403083183" className="text-nayo-gold font-semibold">
-                +1 (240) 308-3183
+              <a href="tel:+12406006103" className="text-nayo-gold font-semibold">
+                +1 (240) 600-6103
               </a>
               .
             </p>
@@ -402,7 +402,7 @@ export default function CheckoutPage() {
 
               <p className="mt-4 text-[11px] text-nayo-black/45 leading-relaxed flex items-start gap-1.5">
                 <Phone size={12} className="mt-0.5 shrink-0" />
-                Need help? +1 (240) 308-3183
+                Need help? +1 (240) 600-6103
               </p>
 
               {error && <p className="mt-4 text-sm text-red-600">{error}</p>}

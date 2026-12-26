@@ -170,7 +170,7 @@ export const foodProducts: Product[] = [
     id: "fd-010",
     name: "Kenkey Combo Platter",
     description:
-      "Kenkey with fried fish, sausage, fried egg, plantain, and pepper sauce.",
+      "Kenkey with fried fish, fried egg, and pepper sauce.",
     price: 19.99,
     image: "/food-kenkey-platter.jpg",
     category: "food",
@@ -181,9 +181,7 @@ export const foodProducts: Product[] = [
       included: [
         { id: "kenkey", name: "Kenkey" },
         { id: "fish", name: "Fried fish" },
-        { id: "sausage", name: "Fried sausage" },
         { id: "egg", name: "Fried egg" },
-        { id: "plantain", name: "Fried plantain" },
         { id: "pepper", name: "Pepper sauce" },
       ],
       complimentary: onTheHouse,

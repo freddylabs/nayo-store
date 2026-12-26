@@ -129,6 +129,27 @@ const catalogMigrations: { id: string; run: (list: Product[]) => Product[] }[] =
       );
     },
   },
+  {
+    id: "2026-12-kenkey-combo-items",
+    run: (list) =>
+      list.map((item) =>
+        item.id === "fd-010"
+          ? {
+              ...item,
+              description: item.description.replace(
+                "Kenkey with fried fish, sausage, fried egg, plantain, and pepper sauce.",
+                "Kenkey with fried fish, fried egg, and pepper sauce."
+              ),
+              meal: item.meal && {
+                ...item.meal,
+                included: item.meal.included.filter(
+                  (part) => part.id !== "sausage" && part.id !== "plantain"
+                ),
+              },
+            }
+          : item
+      ),
+  },
 ];
 
 async function writeCatalog(products: Product[]) {

@@ -126,10 +126,10 @@ export default function Footer() {
                     Phone
                   </p>
                   <a
-                    href="tel:+12403083183"
+                    href="tel:+12406006103"
                     className="text-sm text-nayo-white/80 hover:text-nayo-gold transition-colors duration-300"
                   >
-                    +1 (240) 308-3183
+                    +1 (240) 600-6103
                   </a>
                 </div>
               </li>

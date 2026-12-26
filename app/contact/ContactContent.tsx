@@ -41,10 +41,10 @@ export default function ContactContent({ copy }: { copy: SiteCopy }) {
                 Phone
               </p>
               <a
-                href="tel:+12403083183"
+                href="tel:+12406006103"
                 className="text-display text-2xl font-bold text-nayo-black mt-2 block hover:text-nayo-green"
               >
-                +1 (240) 308-3183
+                +1 (240) 600-6103
               </a>
             </div>
             <div>
@@ -92,10 +92,10 @@ export default function ContactContent({ copy }: { copy: SiteCopy }) {
                       Call us
                     </p>
                     <a
-                      href="tel:+12403083183"
+                      href="tel:+12406006103"
                       className="text-nayo-black font-medium mt-1 block"
                     >
-                      +1 (240) 308-3183
+                      +1 (240) 600-6103
                     </a>
                     <p className="text-sm text-nayo-black/50 mt-1">
                       Saturdays, 9:00 AM – 9:00 PM

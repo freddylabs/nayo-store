@@ -169,8 +169,8 @@ export default async function CheckoutSuccessPage({
         <p className="text-sm text-nayo-black/50 mb-8 flex items-center justify-center gap-1.5">
           <Phone size={13} />
           Questions? Call{" "}
-          <a href="tel:+12403083183" className="text-nayo-green font-semibold">
-            +1 (240) 308-3183
+          <a href="tel:+12406006103" className="text-nayo-green font-semibold">
+            +1 (240) 600-6103
           </a>
         </p>
         <ExploreShop />

@@ -51,8 +51,8 @@ export default function ShippingPage() {
           Someone should be available to receive the order during the agreed
           window. If we cannot complete delivery because of an incomplete
           address or no one to receive it, we will contact you at{" "}
-          <a href="tel:+12403083183" className="text-nayo-green font-semibold">
-            +1 (240) 308-3183
+          <a href="tel:+12406006103" className="text-nayo-green font-semibold">
+            +1 (240) 600-6103
           </a>
           .
         </p>
@@ -78,8 +78,8 @@ export default function ShippingPage() {
       <LegalSection title="Contact">
         <p>
           Questions about an order:{" "}
-          <a href="tel:+12403083183" className="text-nayo-green font-semibold">
-            +1 (240) 308-3183
+          <a href="tel:+12406006103" className="text-nayo-green font-semibold">
+            +1 (240) 600-6103
           </a>{" "}
           or{" "}
           <a
