@@ -1,5 +1,6 @@
 "use client";
 
+import { DELIVERY_END, HANDOVER_DAY, ORDER_DAYS, START_TIME } from "@/app/lib/schedule";
 import Link from "next/link";
 import { Phone, Mail, Clock, Truck } from "lucide-react";
 import { shopLinks } from "@/app/lib/launch";
@@ -98,16 +99,19 @@ export default function Footer() {
           <div className="space-y-5">
             <h4 className="text-xs tracking-[0.25em] uppercase font-semibold text-nayo-gold flex items-center gap-2">
               <Clock size={13} />
-              Working Hours and Days
+              Preorder &amp; Enjoy
             </h4>
             <div className="space-y-3">
               <p className="text-sm text-nayo-white/80 leading-relaxed">
-                Saturdays
+                Order {ORDER_DAYS}
               </p>
-              <p className="text-sm text-nayo-white/70">9:00 AM – 9:00 PM</p>
+              <p className="text-sm text-nayo-white/80 leading-relaxed">
+                Pickup and delivery on {HANDOVER_DAY}, from {START_TIME}.
+                Deliveries end at {DELIVERY_END}.
+              </p>
               <p className="text-xs text-nayo-gold/80 uppercase tracking-wider font-semibold flex items-center gap-2 pt-1">
                 <Truck size={13} />
-                Pickup and delivery only
+                Everything is preordered
               </p>
             </div>
           </div>

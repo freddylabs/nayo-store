@@ -1,5 +1,6 @@
 "use client";
 
+import { HANDOVER_DAY, ORDER_DAYS } from "@/app/lib/schedule";
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -90,7 +91,7 @@ export default function CartDrawer() {
 
             {COMING_SOON && (
               <p className="px-7 py-3 text-sm leading-relaxed text-nayo-black/75 bg-nayo-gold/20">
-                <b className="text-nayo-black">We open soon.</b> Fill your cart now, and it will be here on this device when we do.
+                <b className="text-nayo-black">We open soon.</b> Fill your cart now, and it will be here on this device when we do. Once open, order {ORDER_DAYS} for {HANDOVER_DAY} pickup or delivery.
               </p>
             )}
 

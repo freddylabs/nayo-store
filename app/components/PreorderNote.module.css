@@ -1,0 +1,28 @@
+.note {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+  padding: 1.75rem 1.5rem;
+  border-radius: 1.5rem;
+  background: #fbf3e2;
+  color: #10241a;
+  line-height: 1.6;
+}
+.title {
+  margin-bottom: 0.35rem;
+  font-family: var(--font-poster), Georgia, serif;
+  font-style: italic;
+  font-stretch: 75%;
+  font-weight: 600;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: #1a412e;
+}
+.days { display: grid; gap: 1.25rem; }
+.days dt { font-size: 1.125rem; font-weight: 600; color: #1a412e; }
+
+@media (min-width: 900px) {
+  .note { grid-template-columns: 2fr 3fr; gap: 3rem; align-items: center; padding: 2.25rem 2.5rem; }
+  .days { grid-template-columns: 1fr 1fr; gap: 2rem; }
+}

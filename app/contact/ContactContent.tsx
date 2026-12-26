@@ -5,6 +5,7 @@ import Footer from "@/app/components/Footer";
 import { motion } from "framer-motion";
 import { Mail, Phone, Clock, Truck, Send } from "lucide-react";
 import type { SiteCopy } from "@/app/lib/site-data";
+import { DELIVERY_END, HANDOVER_DAY, ORDER_DAYS, START_TIME } from "@/app/lib/schedule";
 
 const fadeUp = (delay: number) => ({
   initial: { opacity: 0, y: 20 },
@@ -49,22 +50,24 @@ export default function ContactContent({ copy }: { copy: SiteCopy }) {
             </div>
             <div>
               <p className="text-nayo-gold text-[10px] tracking-[0.22em] uppercase font-semibold">
-                Working hours
+                Place your preorder
               </p>
               <p className="text-display text-2xl font-bold text-nayo-black mt-2">
-                Saturdays
+                {ORDER_DAYS}
               </p>
-              <p className="text-sm text-nayo-black/55 mt-1">9:00 AM – 9:00 PM</p>
+              <p className="text-sm text-nayo-black/65 mt-1">
+                Everything at Nayo is preordered.
+              </p>
             </div>
             <div>
               <p className="text-nayo-gold text-[10px] tracking-[0.22em] uppercase font-semibold">
-                How we fulfill
-              </p>
-              <p className="text-display text-2xl font-bold text-nayo-black mt-2">
                 Pickup &amp; delivery
               </p>
-              <p className="text-sm text-nayo-black/55 mt-1">
-                During working hours only
+              <p className="text-display text-2xl font-bold text-nayo-black mt-2">
+                {HANDOVER_DAY}, from {START_TIME}
+              </p>
+              <p className="text-sm text-nayo-black/65 mt-1">
+                Deliveries end at {DELIVERY_END}.
               </p>
             </div>
           </div>
@@ -98,7 +101,7 @@ export default function ContactContent({ copy }: { copy: SiteCopy }) {
                       +1 (240) 600-6103
                     </a>
                     <p className="text-sm text-nayo-black/50 mt-1">
-                      Saturdays, 9:00 AM – 9:00 PM
+                      We are happy to help you plan your order.
                     </p>
                   </div>
                 </div>
@@ -129,13 +132,14 @@ export default function ContactContent({ copy }: { copy: SiteCopy }) {
                   </div>
                   <div>
                     <p className="text-[10px] tracking-[0.2em] uppercase font-semibold text-nayo-gold">
-                      Working hours and days
+                      When to order
                     </p>
                     <p className="text-nayo-black font-medium mt-1">
-                      Saturdays
+                      {ORDER_DAYS}
                     </p>
-                    <p className="text-sm text-nayo-black/50 mt-1">
-                      9:00 AM – 9:00 PM
+                    <p className="text-sm text-nayo-black/65 mt-1">
+                      Choose your favorites early in the week, and we will have
+                      them ready for {HANDOVER_DAY}.
                     </p>
                   </div>
                 </div>
@@ -149,11 +153,11 @@ export default function ContactContent({ copy }: { copy: SiteCopy }) {
                       Pickup and delivery
                     </p>
                     <p className="text-nayo-black font-medium mt-1">
-                      Pickup and delivery only
+                      {HANDOVER_DAY}, from {START_TIME}
                     </p>
-                    <p className="text-sm text-nayo-black/50 mt-1">
-                      We are happy to prepare your order for collection, or to
-                      bring it to you during working hours.
+                    <p className="text-sm text-nayo-black/65 mt-1">
+                      Come by and collect your order, or let us bring it to
+                      your door. Deliveries end at {DELIVERY_END}.
                     </p>
                   </div>
                 </div>

@@ -1,8 +1,9 @@
+import { DELIVERY_END, HANDOVER_DAY, ORDER_DAYS, START_TIME } from "@/app/lib/schedule";
 import LegalPage, { LegalSection } from "@/app/components/LegalPage";
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" updated="September 5, 2026">
+    <LegalPage title="Terms of Service" updated="December 25, 2026">
       <p>
         These terms govern your use of the Nayo Ltd. website and any purchase
         of apparel, meals, or healthcare uniforms. By placing an order you
@@ -12,8 +13,8 @@ export default function TermsPage() {
       <LegalSection title="Who we are">
         <p>
           Nayo Ltd. sells NAYO Apparel, NAYO Foods, and NAYO Health products
-          online. Orders are fulfilled by pickup or delivery only, during our
-          working hours.
+          online. Everything is by preorder, and orders are fulfilled by pickup
+          or delivery only.
         </p>
       </LegalSection>
 
@@ -34,8 +35,9 @@ export default function TermsPage() {
 
       <LegalSection title="Pickup and delivery">
         <p>
-          We offer pickup and delivery only. We do not offer in-store browsing
-          hours beyond scheduled pickup. See our{" "}
+          Orders are open from {ORDER_DAYS}. Pickup and local delivery begin on{" "}
+          {HANDOVER_DAY} at {START_TIME}, and deliveries end at {DELIVERY_END}.
+          We do not offer in-store browsing. See our{" "}
           <a href="/shipping" className="text-nayo-green font-semibold">
             Shipping &amp; fulfillment
           </a>{" "}

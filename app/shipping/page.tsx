@@ -3,25 +3,28 @@ import {
   DELIVERY_FEE,
   FREE_DELIVERY_THRESHOLD,
 } from "@/app/lib/checkout";
+import { DELIVERY_END, HANDOVER_DAY, ORDER_DAYS, START_TIME } from "@/app/lib/schedule";
 
 export default function ShippingPage() {
   return (
-    <LegalPage title="Shipping & Fulfillment" updated="December 22, 2026">
+    <LegalPage title="Shipping & Fulfillment" updated="December 25, 2026">
       <p>
         Nayo Ltd. fulfills orders by <strong>pickup</strong> or{" "}
         <strong>delivery</strong>. Food is delivered in Maryland only. Apparel
         and health items ship anywhere in the US with UPS.
       </p>
 
-      <LegalSection title="Working hours and days">
+      <LegalSection title="How preordering works">
         <p>
-          Pickup and food delivery are available on <strong>Saturdays</strong>,
-          from <strong>9:00 AM to 9:00 PM</strong>.
+          Everything at Nayo is by preorder. Orders are open from{" "}
+          <strong>{ORDER_DAYS}</strong>, so choose your favorites early in the
+          week and look forward to {HANDOVER_DAY}.
         </p>
         <p>
-          Pickup and food orders placed outside these hours will be scheduled for the next
-          Saturday. We will confirm timing by phone or email
-          when needed.
+          Pickup and local delivery begin on <strong>{HANDOVER_DAY}</strong> at{" "}
+          <strong>{START_TIME}</strong>, and deliveries end at{" "}
+          <strong>{DELIVERY_END}</strong>. We will confirm timing by phone or
+          email when needed.
         </p>
       </LegalSection>
 

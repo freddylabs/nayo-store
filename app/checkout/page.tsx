@@ -1,5 +1,6 @@
 "use client";
 
+import { DELIVERY_END, DELIVERY_HOURS, HANDOVER_DAY, ORDER_DAYS, PICKUP_HOURS, START_TIME } from "@/app/lib/schedule";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -180,7 +181,9 @@ export default function CheckoutPage() {
               Pickup or delivery, we will take care of the rest.
             </h1>
             <p className="mt-4 text-white/80 max-w-xl text-sm sm:text-base leading-relaxed">
-              We fulfill orders on Saturdays, 9:00 AM – 9:00 PM. Questions? Call{" "}
+              Everything is by preorder. Order {ORDER_DAYS}, then enjoy pickup
+              or delivery on {HANDOVER_DAY} from {START_TIME}. Deliveries end at{" "}
+              {DELIVERY_END}. Questions? Call{" "}
               <a href="tel:+12406006103" className="text-nayo-gold font-semibold">
                 +1 (240) 600-6103
               </a>
@@ -211,8 +214,8 @@ export default function CheckoutPage() {
                   <Store size={20} className="text-nayo-gold mb-3" />
                   <p className="font-bold text-nayo-black">Pickup</p>
                   <p className="text-sm text-nayo-black/60 mt-1 leading-relaxed">
-                    You are welcome to collect your order during our working
-                    hours. Pickup is complimentary.
+                    Your order will be waiting for you on {HANDOVER_DAY}, from{" "}
+                    {START_TIME}. Pickup is complimentary.
                   </p>
                 </button>
                 <button
@@ -238,8 +241,10 @@ export default function CheckoutPage() {
               </div>
               <p className="mt-4 text-sm text-nayo-black/55 flex items-start gap-2 leading-relaxed">
                 <Clock size={14} className="mt-0.5 shrink-0 text-nayo-gold" />
-                {hasFood || fulfillment === "pickup"
-                  ? "Pickup and food delivery: Saturdays, 9:00 AM – 9:00 PM."
+                {fulfillment === "pickup"
+                  ? `Pickup: ${PICKUP_HOURS}.`
+                  : hasFood
+                  ? `Food delivery: ${DELIVERY_HOURS}.`
                   : "UPS orders are packed after payment. We email your tracking number."}
               </p>
             </section>

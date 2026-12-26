@@ -3,6 +3,7 @@ import type { SiteCopy } from "@/app/lib/site-data";
 import { posterFont } from "@/app/lib/poster-font";
 import Footer from "./Footer";
 import OfferGrid from "./OfferGrid";
+import PreorderNote from "./PreorderNote";
 import styles from "./OfferList.module.css";
 
 const GROUPS: { title: string; category: Product["category"] }[] = [
@@ -18,6 +19,7 @@ export default function OfferList({ products, copy }: { products: Product[]; cop
       <div className={styles.offer}>
         <h2 className={styles.title}>{copy.soonOfferTitle}</h2>
         <p className={styles.body}>{copy.soonOfferBody}</p>
+        <PreorderNote />
         {GROUPS.map(({ title, category }) => {
           const items = products.filter((item) => item.category === category);
           return (

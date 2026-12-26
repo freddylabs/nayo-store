@@ -1,5 +1,6 @@
 "use client";
 
+import { PICKUP_HOURS } from "@/app/lib/schedule";
 import { useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -908,7 +909,7 @@ function OrderDrawer({
             <p className="flex items-start gap-2.5 text-nayo-black/75">
               <MapPin size={15} className="text-nayo-gold mt-0.5 shrink-0" />
               {order.fulfillment === "pickup" || !order.address
-                ? "Pickup at Nayo, Saturdays 9:00 AM – 9:00 PM"
+                ? `Pickup at Nayo, ${PICKUP_HOURS}`
                 : `${order.address.line1}, ${order.address.city}, ${order.address.region} ${order.address.postalCode}`}
             </p>
           </div>

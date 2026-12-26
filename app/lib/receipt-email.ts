@@ -1,3 +1,4 @@
+import { DELIVERY_HOURS, PICKUP_HOURS } from "@/app/lib/schedule";
 import type { Order } from "@/app/lib/site-data";
 
 export const GREEN = "#1A412E";
@@ -13,7 +14,6 @@ const RULE = "#E8E1D0";
 export const PHONE_DISPLAY = "+1 (240) 600-6103";
 export const PHONE_LINK = "tel:+12406006103";
 export const CONTACT_EMAIL = "info@nayo.market";
-const HOURS = "Saturdays, 9:00 AM – 9:00 PM";
 
 export const SERIF = "Georgia, 'Times New Roman', serif";
 export const SANS =
@@ -249,7 +249,7 @@ export function renderReceiptEmail(
                 <td style="padding:20px 22px;">
                   <div style="font-family:${SANS};font-size:11px;line-height:16px;letter-spacing:3px;text-transform:uppercase;font-weight:700;color:${GOLD_TEXT};">${isPickup ? "Pickup" : "Delivery"}</div>
                   <p style="margin:8px 0 0;font-family:${SANS};font-size:14px;line-height:22px;color:${MUTED};">${fulfillmentBody}</p>
-                  <p style="margin:10px 0 0;font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED};">${isPickup ? "Pickup hours" : "Delivery hours"}: ${HOURS}.</p>
+                  <p style="margin:10px 0 0;font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED};">${isPickup ? `Pickup hours: ${PICKUP_HOURS}` : `Local delivery hours: ${DELIVERY_HOURS}`}.</p>
                 </td>
               </tr>
             </table>
@@ -301,8 +301,8 @@ export function renderReceiptEmail(
     .join("\n");
 
   const fulfillmentText = isPickup
-    ? `Pickup: we will call or text you${order.phone ? ` at ${order.phone}` : ""} as soon as your order is ready.\nPickup hours: ${HOURS}.`
-    : `Delivery to: ${addressLine(order)}\nWe will reach out${order.phone ? ` at ${order.phone}` : ""} to confirm a delivery time.\nDelivery hours: ${HOURS}.`;
+    ? `Pickup: we will call or text you${order.phone ? ` at ${order.phone}` : ""} as soon as your order is ready.\nPickup hours: ${PICKUP_HOURS}.`
+    : `Delivery to: ${addressLine(order)}\nWe will reach out${order.phone ? ` at ${order.phone}` : ""} to confirm a delivery time.\nLocal delivery hours: ${DELIVERY_HOURS}.`;
 
   const text = `Thank you, ${firstName(order)}.
 
